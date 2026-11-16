@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Nutzungs-Limits der KI-Abos als JSON für das aiUsage-Widget.
+
+Aufruf:  ai-usage anthropic
+         ai-usage opencode-go
+
+Das Skript holt nur die Rohdaten und reicht sie fast unverändert durch; was
+davon als Ring, Zeile oder Warnung ankommt, entscheidet Model.js (dort mit
+node --test geprüft). Zugangsdaten kommen nie über die Kommandozeile, sondern
+aus Dateien oder Umgebungsvariablen, damit sie nicht in `ps` stehen.
+
+Ausgabe (stdout), immer Exit 0, Fehler im Feld "error":
+  {"provider": "anthropic", "fetchedAt": <ms>, "error": "", "errorKind": "",
+   "account": {...}, "usage": {...}}
+
+errorKind ist eines von "", "auth" (Anmeldung fehlt/abgelaufen), "config"
+(Einstellung fehlt), "network", "rate" (429), "http", "parse".
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+TIMEOUT = 15
+COMMAND_TIMEOUT = 20
+USER_AGENT = "dms-ai-usage/1.0"
+
+# --- Anthropic ---------------------------------------------------------------
+#
+# Derselbe Endpunkt, den Claude Code für /usage benutzt. Er nimmt nur den
+# OAuth-Token des Abos (claude.ai-Anmeldung), keinen API-Key. Claude Code hält
+# den Token in ~/.claude/.credentials.json aktuell; er lebt rund 8 Stunden.
+# Selbst erneuern tun wir ihn absichtlich nicht: der Refresh-Token rotiert, und
+# ein Refresh hier ohne Zurückschreiben würde Claude Code abmelden.
+
+ANTHROPIC_URL = "https://api.anthropic.com/api/oauth/usage"
+ANTHROPIC_BETA = "oauth-2025-04-20"
+
+
+def claude_credentials_path():
+    custom = os.environ.get("AI_USAGE_CLAUDE_CREDENTIALS", "").strip()
+    if custom:
+        return os.path.expanduser(custom)
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    return os.path.join(config_dir, ".credentials.json")
+
+
+def claude_credentials():
+    """(oauth-dict, fehlerart, meldung) aus Datei oder Befehl.
+
+    AI_USAGE_CLAUDE_COMMAND gesetzt: dessen stdout ist die credentials-JSON,
+    z. B. `ssh devvm cat ~/.claude/.credentials.json` -- dann muss Claude Code
+    nur in der VM laufen, die den Token frisch hält. Sonst die lokale Datei.
+    """
+    command = os.environ.get("AI_USAGE_CLAUDE_COMMAND", "").strip()
+    if command:
+        try:
+            proc = subprocess.run(["sh", "-c", command], capture_output=True, text=True,
+                                  timeout=COMMAND_TIMEOUT, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            return None, "network", f"Befehl für die Claude-Anmeldung lief länger als {COMMAND_TIMEOUT} s: {command}"
+        if proc.returncode != 0:
+            return None, "auth", f"Befehl für die Claude-Anmeldung endete mit Code {proc.returncode}: {short(proc.stderr) or command}"
+        source, text = command, proc.stdout
+    else:
+        source = claude_credentials_path()
+        try:
+            with open(source, encoding="utf-8") as fh:
+                text = fh.read()
+        except FileNotFoundError:
+            return None, "auth", (f"Keine Claude-Anmeldung gefunden ({source}). In den Einstellungen "
+                                  "einen Befehl (z. B. per ssh aus der VM) oder einen Token eintragen.")
+        except OSError as exc:
+            return None, "parse", f"{source} nicht lesbar: {exc}"
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None, "parse", f"Keine credentials-JSON von {source}"
+    oauth = data.get("claudeAiOauth") if isinstance(data, dict) else None
+    if not isinstance(oauth, dict):
+        return None, "auth", f"{source} enthält keine Abo-Anmeldung (claudeAiOauth)."
+    return oauth, "", ""
+
+
+def anthropic():
+    out = {"provider": "anthropic", "account": {}, "usage": None}
+    token = os.environ.get("AI_USAGE_ANTHROPIC_TOKEN", "").strip()
+    if not token:
+        oauth, kind, message = claude_credentials()
+        if oauth is None:
+            return fail(out, kind, message)
+        token = oauth.get("accessToken") or ""
+        out["account"] = {
+            "subscriptionType": oauth.get("subscriptionType") or "",
+            "rateLimitTier": oauth.get("rateLimitTier") or "",
+            "expiresAt": oauth.get("expiresAt") or 0,
+        }
+        if not token:
+            return fail(out, "auth", "Claude Code ist nicht mit einem Abo angemeldet (kein OAuth-Token).")
+        expires = oauth.get("expiresAt") or 0
+        if expires and expires < time.time() * 1000:
+            return fail(out, "auth", "Claude-Token abgelaufen. Claude Code (lokal oder in der VM) einmal "
+                                     "benutzen, dann erneuert es ihn.")
+
+    status, body = request(ANTHROPIC_URL, {
+        "Authorization": f"Bearer {token}",
+        "anthropic-beta": ANTHROPIC_BETA,
+        "Accept": "application/json",
+    })
+    return finish(out, status, body)
+
+
+# --- opencode Go -------------------------------------------------------------
+#
+# Öffentlicher Endpunkt seit opencode PR #16513: GET /zen/go/v1/usage mit dem
+# API-Key des Go-Abos. 401 = Key falsch, 403 = kein Go-Abo. Ohne eigenen
+# User-Agent blockt Cloudflare (Fehler 1010) -- request() setzt einen.
+# Der Key kommt aus den Plugin-Einstellungen, sonst aus der Umgebung oder
+# einer lokalen opencode-Installation.
+
+OPENCODE_GO_URL = "https://opencode.ai/zen/go/v1/usage"
+
+
+def opencode_key():
+    for name in ("AI_USAGE_OPENCODE_KEY", "OPENCODE_GO_API_KEY", "OPENCODE_API_KEY"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    data_home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    db = os.path.join(data_home, "opencode", "opencode.db")
+    if os.path.exists(db):
+        try:
+            import sqlite3
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2)
+            try:
+                row = con.execute(
+                    "SELECT json_extract(value, '$.key') FROM credential "
+                    "WHERE integration_id = 'opencode-go' AND active = 1 "
+                    "ORDER BY time_updated DESC LIMIT 1").fetchone()
+            finally:
+                con.close()
+            if row and row[0]:
+                return row[0]
+        except Exception:
+            pass
+    auth = os.path.join(data_home, "opencode", "auth.json")
+    try:
+        with open(auth, encoding="utf-8") as fh:
+            entry = json.load(fh).get("opencode-go") or {}
+        if entry.get("key"):
+            return entry["key"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return ""
+
+
+def opencode_go():
+    out = {"provider": "opencode-go", "usage": None}
+    key = opencode_key()
+    if not key:
+        return fail(out, "config", "Kein opencode-Go-Key. In den Einstellungen eintragen "
+                                   "(opencode.ai → Workspace → API Keys).")
+    status, body = request(OPENCODE_GO_URL, {
+        "Authorization": f"Bearer {key}",
+        "Accept": "application/json",
+    })
+    if status == 403:
+        return fail(out, "auth", "Kein opencode-Go-Abo für diesen Key (HTTP 403).")
+    return finish(out, status, body)
+
+
+# --- Gemeinsam ---------------------------------------------------------------
+
+def request(url, headers, data=None):
+    """(status, text) -- status 0 heißt: keine Antwort (Netz, DNS, Timeout)."""
+    headers = dict(headers)
+    headers.setdefault("User-Agent", USER_AGENT)
+    req = urllib.request.Request(url, headers=headers, data=data)
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return 0, str(getattr(exc, "reason", exc))
+
+
+def finish(out, status, body):
+    if status == 0:
+        return fail(out, "network", f"Keine Verbindung: {body}")
+    if status == 429:
+        return fail(out, "rate", "Zu viele Abfragen (HTTP 429), später erneut.")
+    if status in (401, 403):
+        return fail(out, "auth", f"Anmeldung abgelehnt (HTTP {status}). {short(body)}")
+    if status != 200:
+        return fail(out, "http", f"HTTP {status}: {short(body)}")
+    try:
+        out["usage"] = json.loads(body)
+    except ValueError:
+        return fail(out, "parse", f"Antwort ist kein JSON: {short(body)}")
+    return out
+
+
+def short(text, limit=200):
+    text = " ".join(str(text).split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def fail(out, kind, message):
+    out["errorKind"] = kind
+    out["error"] = message
+    return out
+
+
+PROVIDERS = {
+    "anthropic": anthropic,
+    "opencode-go": opencode_go,
+}
+
+
+def main(argv):
+    name = argv[1] if len(argv) > 1 else ""
+    func = PROVIDERS.get(name)
+    if func is None:
+        out = fail({"provider": name}, "config", f"Unbekannter Anbieter '{name}'. Bekannt: {', '.join(PROVIDERS)}")
+    else:
+        out = func()
+    out.setdefault("error", "")
+    out.setdefault("errorKind", "")
+    out["fetchedAt"] = int(time.time() * 1000)
+    json.dump(out, sys.stdout, ensure_ascii=False)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
