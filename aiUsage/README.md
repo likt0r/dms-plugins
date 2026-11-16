@@ -8,8 +8,10 @@ Ringstapel je Anbieter. Außen steht das längste Limit, innen das kürzeste:
 | Claude (Anthropic) | Woche, 5 Stunden | Wochenlimits einzelner Modelle (z. B. „Woche · Fable“), Zusatz-Guthaben |
 | opencode Go | Monat, Woche, 5 Stunden | – |
 
-Ab 75 % wird ein Ring orange, ab 90 % rot. Ist das Reset-Datum vorbei, zählt
-das Fenster als leer, auch wenn die letzte Antwort älter ist.
+Jeder Ring hat eine eigene Farbe (Einstellungen, Standard: Theme-Farbe des
+Anbieters). Dieselbe Farbe hat der Balken im Popout. Ab 75 % wird ein Ring
+orange, ab 90 % rot (abschaltbar). Ist das Reset-Datum vorbei, zählt das
+Fenster als leer, auch wenn die letzte Antwort älter ist.
 
 - **Klick:** Popout mit Prozent, Balken und Reset-Zeit („in 4 h 48 min · 15:40“)
   je Limit, dazu Tarif und Alter der Daten.
@@ -51,9 +53,13 @@ und in einer lokalen opencode-Anmeldung (`opencode.db`, `auth.json`).
 ## Einstellungen
 
 Claude an/aus und die Quelle, opencode Go an/aus und der Key (verdecktes
-Feld), Abfrageabstand (Standard 5 min, bei Fehlern verdoppelt bis 1 h), Text
-neben den Ringen (keiner oder höchster Wert in %). Die Keys stehen im
-Klartext in DMS' `settings.json`, wie alle Plugin-Einstellungen.
+Feld), je Ring eine Farbe (`colorAnthropicWeek`, `colorOpencodeGo5h`, …; leer
+= Theme), Größe der Ringe (40–100 % der Icon-Größe, Standard 80 %),
+Warnfarben an/aus, Abfrageabstand (Standard 5 min, bei Fehlern verdoppelt bis
+1 h), Text neben den Ringen (keiner oder höchster Wert in %). Neu abgefragt
+wird nur, wenn sich Anbieter oder Zugangsdaten ändern. Die Keys stehen im
+Klartext in `~/.config/DankMaterialShell/plugin_settings.json`, wie alle
+Plugin-Einstellungen.
 
 ## Aufbau
 
@@ -62,8 +68,10 @@ Klartext in DMS' `settings.json`, wie alle Plugin-Einstellungen.
   `aiUsage`, damit nur eine davon abfragt. Die letzte Antwort liegt im
   Plugin-State, so sind die Ringe nach einem Neustart sofort da.
 - `Model.js`: reine Logik, getestet mit `node --test tests/model.test.js`.
-- `Settings.qml`, `SecretSetting.qml`: Einstellungen; `SecretSetting` ist ein
-  StringSetting mit Passwortfeld.
+- `Settings.qml`, `SecretSetting.qml`, `RingColorSetting.qml`:
+  Einstellungen. `SecretSetting` ist ein StringSetting mit Passwortfeld,
+  `RingColorSetting` ein Farbfeld mit Knopf zurück zur Theme-Farbe (DMS'
+  ColorSetting kann nicht zurück).
 
 Anregungen kamen von den DMS-Plugins
 [agneswd/dms-ai-quotas](https://github.com/agneswd/dms-ai-quotas) und

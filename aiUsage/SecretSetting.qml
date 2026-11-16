@@ -4,7 +4,7 @@ import qs.DCommon.Widgets
 
 // Wie StringSetting, aber verdeckt (Passwortfeld mit Auge zum Aufdecken).
 // StringSetting kennt kein echoMode. Gespeichert wird trotzdem im Klartext
-// in DMS' settings.json -- das Feld verhindert nur Schulterblicke.
+// in plugin_settings.json -- das Feld verhindert nur Schulterblicke.
 Column {
     id: root
 

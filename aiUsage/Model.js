@@ -5,8 +5,10 @@
 // einheitliche Form, aus der Ringe (Bar) und Zeilen (Popout) entstehen:
 //
 //   { id, name, plan, error, errorKind, fetchedAt,
-//     limits: [{ key, label, detail, windowSeconds, percent, resetsAt, ring }] }
+//     limits: [{ key, slot, label, detail, windowSeconds, percent, resetsAt, ring }] }
 //
+// slot ist "5h", "week" oder "month" -- daran hängt die einstellbare Farbe,
+// unabhängig davon, wie der Anbieter das Limit nennt.
 // percent ist 0..100 (oder null, wenn unbekannt), resetsAt Millisekunden oder 0.
 // ring = true heißt: erscheint als Ring in der Bar. Die Ringe stehen nach
 // Fensterlänge sortiert, das längste Limit außen.
@@ -83,6 +85,7 @@ function anthropicLimits(usage) {
       var isWeekly = group === "weekly" || kind.indexOf("weekly") === 0
       out.push({
         key: (kind || "limit" + i) + (scope ? ":" + scope : ""),
+        slot: isSession ? "5h" : isWeekly ? "week" : "",
         label: isSession ? "5 Stunden" : isWeekly ? "Woche" : (kind || "Limit"),
         detail: scope,
         windowSeconds: isSession ? 5 * HOUR : isWeekly ? WEEK : 0,
@@ -94,16 +97,17 @@ function anthropicLimits(usage) {
     return out
   }
   var legacy = [
-    ["five_hour", "5 Stunden", "", 5 * HOUR, true],
-    ["seven_day", "Woche", "", WEEK, true],
-    ["seven_day_opus", "Woche", "Opus", WEEK, false],
-    ["seven_day_sonnet", "Woche", "Sonnet", WEEK, false]
+    ["five_hour", "5 Stunden", "", 5 * HOUR, true, "5h"],
+    ["seven_day", "Woche", "", WEEK, true, "week"],
+    ["seven_day_opus", "Woche", "Opus", WEEK, false, "week"],
+    ["seven_day_sonnet", "Woche", "Sonnet", WEEK, false, "week"]
   ]
   legacy.forEach(function (row) {
     var w = u[row[0]]
     if (!w) return
     out.push({
       key: row[0],
+      slot: row[5],
       label: row[1],
       detail: row[2],
       windowSeconds: row[3],
@@ -153,9 +157,9 @@ function fromAnthropic(raw) {
 // status "rate-limited" heißt: Limit erreicht, gilt als 100 %.
 
 var GO_WINDOWS = [
-  ["rolling", "rollingUsage", "5 Stunden", 5 * HOUR],
-  ["weekly", "weeklyUsage", "Woche", WEEK],
-  ["monthly", "monthlyUsage", "Monat", MONTH]
+  ["rolling", "rollingUsage", "5 Stunden", 5 * HOUR, "5h"],
+  ["weekly", "weeklyUsage", "Woche", WEEK, "week"],
+  ["monthly", "monthlyUsage", "Monat", MONTH, "month"]
 ]
 
 function goMeter(meter, fetchedAt) {
@@ -177,6 +181,7 @@ function opencodeGoLimits(usage, fetchedAt) {
     if (!m) return
     out.push({
       key: w[0],
+      slot: w[4],
       label: w[2],
       detail: "",
       windowSeconds: w[3],
@@ -220,6 +225,24 @@ function effectivePercent(limit, now) {
   return limit.percent
 }
 
+// Einstellungs-Schlüssel der Ringfarbe: colorAnthropicWeek, colorOpencodeGo5h, ...
+function colorKey(providerId, slot) {
+  var camel = String(providerId || "").split(/[^a-zA-Z0-9]+/).filter(function (p) { return p })
+    .map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1) }).join("")
+  return "color" + camel + (slot === "5h" ? "5h" : slot ? slot.charAt(0).toUpperCase() + slot.slice(1) : "")
+}
+
+// Die Ringe je Anbieter in fester Reihenfolge (außen -> innen), auch ohne
+// Daten -- für die Einstellungen.
+var SLOTS = {
+  "anthropic": [["week", "Woche"], ["5h", "5 Stunden"]],
+  "opencode-go": [["month", "Monat"], ["week", "Woche"], ["5h", "5 Stunden"]]
+}
+
+function slotsOf(providerId) {
+  return SLOTS[providerId] || []
+}
+
 function severity(percent) {
   if (percent === null || percent === undefined) return "unknown"
   if (percent >= CRITICAL_PERCENT) return "critical"
@@ -237,7 +260,7 @@ function rings(provider, now) {
     .sort(function (a, b) { return (b.l.windowSeconds - a.l.windowSeconds) || (a.i - b.i) })
     .map(function (x) {
       var pct = effectivePercent(x.l, now)
-      return { key: x.l.key, label: x.l.label, percent: pct, severity: severity(pct) }
+      return { key: x.l.key, slot: x.l.slot || "", label: x.l.label, percent: pct, severity: severity(pct) }
     })
 }
 
@@ -339,6 +362,8 @@ if (typeof module !== "undefined") {
     normalize: normalize,
     effectivePercent: effectivePercent,
     severity: severity,
+    colorKey: colorKey,
+    slotsOf: slotsOf,
     rings: rings,
     peak: peak,
     describeRemaining: describeRemaining,

@@ -94,6 +94,25 @@ test("rings go from the longest window (outside) to the shortest", () => {
   assert.deepEqual(rings.map(r => [r.key, r.percent]), [["weekly_all", 57], ["session", 3]])
 })
 
+test("every ring has a slot for its colour, scoped rows share the weekly one", () => {
+  const p = Model.normalize(anthropicRaw)
+  assert.deepEqual(p.limits.map(l => l.slot), ["5h", "week", "week"])
+  assert.deepEqual(Model.rings(p, NOW).map(r => r.slot), ["week", "5h"])
+  assert.deepEqual(Model.slotsOf("anthropic").map(s => s[0]), ["week", "5h"])
+  assert.deepEqual(Model.slotsOf("opencode-go").map(s => s[0]), ["month", "week", "5h"])
+})
+
+test("colour keys match the settings keys", () => {
+  const settings = fs.readFileSync(path.join(root, "Settings.qml"), "utf8")
+  for (const id of ["anthropic", "opencode-go"]) {
+    for (const [slot] of Model.slotsOf(id)) {
+      const key = Model.colorKey(id, slot)
+      assert.match(settings, new RegExp(`settingKey: "${key}"`), key)
+    }
+  }
+  assert.equal(Model.colorKey("opencode-go", "5h"), "colorOpencodeGo5h")
+})
+
 test("legacy response without limits[] still works", () => {
   const raw = JSON.parse(JSON.stringify(anthropicRaw))
   delete raw.usage.limits
@@ -123,6 +142,7 @@ test("current Go shape: rolling, weekly, monthly; rate-limited counts as full", 
   })
   assert.deepEqual(Model.rings(p, NOW).map(r => [r.key, r.percent, r.severity]),
     [["monthly", 12, "normal"], ["weekly", 40, "normal"], ["rolling", 100, "critical"]])
+  assert.deepEqual(Model.rings(p, NOW).map(r => r.slot), ["month", "week", "5h"])
 })
 
 test("first Go shape from the PR: usagePercent and resetInSec", () => {

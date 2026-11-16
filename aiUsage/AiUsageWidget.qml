@@ -27,6 +27,10 @@ PluginComponent {
     readonly property bool goEnabled: root.pluginData.opencodeGoEnabled ?? false
     readonly property int intervalSeconds: parseInt(root.pluginData.interval ?? "300", 10) || 300
     readonly property string pillText: root.pluginData.pillText ?? "none"
+    // Größe der Ringe in Prozent der Bar-Icon-Größe.
+    readonly property int ringScale: Math.max(40, Math.min(100, parseInt(root.pluginData.ringScale ?? 80, 10) || 80))
+    // Ab 75 % orange, ab 90 % rot -- statt der eigenen Ringfarbe.
+    readonly property bool warnColors: root.pluginData.warnColors ?? true
 
     // Reihenfolge in Bar und Popout.
     readonly property var activeIds: {
@@ -85,15 +89,22 @@ PluginComponent {
     }
 
     function severityColor(severity, accent) {
-        if (severity === "critical")
+        if (root.warnColors && severity === "critical")
             return Theme.error;
-        if (severity === "warning")
+        if (root.warnColors && severity === "warning")
             return Theme.warning;
         return accent;
     }
 
     function accentOf(id) {
         return id === "opencode-go" ? Theme.tertiary : Theme.primary;
+    }
+
+    // Eigene Farbe des Rings (Einstellungen), sonst die Theme-Farbe des
+    // Anbieters. Leer heißt: Theme folgen.
+    function slotColor(id, slot) {
+        const custom = slot ? (root.pluginData[Model.colorKey(id, slot)] ?? "") : "";
+        return custom !== "" ? custom : root.accentOf(id);
     }
 
     // --- Abruf -----------------------------------------------------------------
@@ -205,15 +216,10 @@ PluginComponent {
         }
     }
 
-    onActiveIdsChanged: Qt.callLater(() => root.refreshAll(true))
-
-    Connections {
-        target: root.pluginService
-        function onPluginDataChanged(changedId) {
-            if (changedId === root.pluginId)
-                Qt.callLater(() => root.refreshAll(true));
-        }
-    }
+    // Neu abfragen nur, wenn sich Anbieter oder Zugangsdaten ändern -- nicht
+    // bei Farbe, Größe oder Intervall.
+    readonly property string fetchConfig: JSON.stringify(root.activeIds.map(id => [id, root.environmentFor(id)]))
+    onFetchConfigChanged: Qt.callLater(() => root.refreshAll(true))
 
     Component.onCompleted: {
         if (root.shared.providers === undefined) {
@@ -269,7 +275,7 @@ PluginComponent {
         id: stack
 
         property string providerId: ""
-        property real size: root.barIconPx
+        property real size: Math.round(root.barIconPx * root.ringScale / 100)
         property real stroke: Math.max(1.5, size * 0.1)
         property real gap: Math.max(1, size * 0.05)
         property bool animated: true
@@ -303,7 +309,7 @@ PluginComponent {
                 height: width
                 value: modelData.percent === null ? 0 : modelData.percent / 100
                 strokeWidth: stack.stroke
-                ringColor: root.severityColor(modelData.severity, root.accentOf(stack.providerId))
+                ringColor: root.severityColor(modelData.severity, root.slotColor(stack.providerId, modelData.slot))
                 animated: stack.animated
             }
         }
@@ -493,7 +499,7 @@ PluginComponent {
                                 LimitRow {
                                     required property var modelData
                                     limit: modelData
-                                    accent: root.accentOf(card.modelData)
+                                    accent: root.slotColor(card.modelData, modelData.slot)
                                 }
                             }
 

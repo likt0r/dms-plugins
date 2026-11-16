@@ -3,8 +3,8 @@ import qs.Common
 import qs.Widgets
 import qs.Modules.Plugins
 
-// Einstellungen von aiUsage. Zugangsdaten landen im Klartext in DMS'
-// settings.json (wie bei allen Plugin-Einstellungen); die Felder sind nur
+// Einstellungen von aiUsage. Zugangsdaten landen im Klartext in
+// plugin_settings.json (wie alle Plugin-Einstellungen); die Felder sind nur
 // verdeckt.
 PluginSettings {
     id: root
@@ -25,6 +25,20 @@ PluginSettings {
         label: "Claude anzeigen"
         description: "Ringe: Woche außen, 5 Stunden innen. Wochenlimits einzelner Modelle stehen nur im Popout"
         defaultValue: true
+    }
+
+    RingColorSetting {
+        settings: root
+        settingKey: "colorAnthropicWeek"
+        label: "Farbe Woche (außen)"
+        fallback: Theme.primary
+    }
+
+    RingColorSetting {
+        settings: root
+        settingKey: "colorAnthropic5h"
+        label: "Farbe 5 Stunden (innen)"
+        fallback: Theme.primary
     }
 
     SelectionSetting {
@@ -76,6 +90,27 @@ PluginSettings {
         defaultValue: false
     }
 
+    RingColorSetting {
+        settings: root
+        settingKey: "colorOpencodeGoMonth"
+        label: "Farbe Monat (außen)"
+        fallback: Theme.tertiary
+    }
+
+    RingColorSetting {
+        settings: root
+        settingKey: "colorOpencodeGoWeek"
+        label: "Farbe Woche (Mitte)"
+        fallback: Theme.tertiary
+    }
+
+    RingColorSetting {
+        settings: root
+        settingKey: "colorOpencodeGo5h"
+        label: "Farbe 5 Stunden (innen)"
+        fallback: Theme.tertiary
+    }
+
     SecretSetting {
         settings: root
         settingKey: "opencodeGoKey"
@@ -93,6 +128,23 @@ PluginSettings {
         font.pixelSize: Theme.fontSizeLarge
         font.weight: Font.Medium
         color: Theme.surfaceText
+    }
+
+    SliderSetting {
+        settingKey: "ringScale"
+        label: "Größe der Ringe"
+        description: "In Prozent der üblichen Icon-Größe der Bar"
+        minimum: 40
+        maximum: 100
+        defaultValue: 80
+        unit: "%"
+    }
+
+    ToggleSetting {
+        settingKey: "warnColors"
+        label: "Warnfarben"
+        description: "Ab 75 % wird ein Ring orange, ab 90 % rot, statt seiner eigenen Farbe"
+        defaultValue: true
     }
 
     SelectionSetting {
