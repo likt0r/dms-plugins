@@ -85,8 +85,47 @@ dms ipc call calendar refresh       # Zeitraum neu anfordern
 dms ipc call calendar cycleFormat   # naechstes Bar-Format
 dms ipc call calendar weekStart     # Montag <-> Sonntag
 dms ipc call calendar status        # Backend und Zahl der heutigen Termine
+dms ipc call calendar sync          # sind alle dcal-Konten aktuell?
 dms ipc call calendar next          # naechster Termin als Text
 ```
+
+## Sync-Warnung
+
+Ob dcal die Konten ueberhaupt noch abgleicht, sieht man den Terminen nicht
+an: CalendarService zeigt einfach den letzten Stand weiter. Und dcal selbst
+laesst ein CalDAV-Konto, dessen Anmeldung der Server ablehnt, auf `ok` stehen
+-- der 401 steht nur im Journal. So lief das Correctiv-Konto im Oktober sechs
+Wochen lang mit altem Stand, ohne dass es auffiel.
+
+Das Plugin fragt deshalb alle 5 min `dcal ipc accounts.list` und
+`dcal ipc calendars.list` ab. Jeder erfolgreiche Sync schreibt alle Kalender
+eines Kontos neu, das juengste `updatedAt` ist also der letzte gute Sync.
+Liegt der laenger zurueck als eingestellt (Settings → „Sync-Warnung nach“,
+Vorgabe 120 min; dcal gleicht alle 30 min ab), oder meldet dcal eine
+abgelaufene Anmeldung, einen gesperrten Schluesselbund oder gescheiterte
+Kalender, dann
+
+- steht vor der Uhrzeit in der Bar ein oranges Warnsymbol,
+- oben im Popout eine Box mit einer Zeile je Konto
+  („correctiv: seit 45 Tagen nicht synchronisiert (zuletzt 10.10.)“) und
+  einem Knopf, der `dcal sync` anstoesst,
+- und es kommt einmal eine Benachrichtigung je Konto und Grund.
+
+Ein veraltetes Konto stoesst das Plugin erst selbst an und prueft 45 s spaeter
+noch einmal; gewarnt wird nur, wenn das nichts bringt. Sonst gaebe es nach
+jedem Aufwachen aus dem Ruhezustand Alarm: dcals Takt laeuft auf der monotonen
+Uhr und holt nach dem Suspend bis zu ein Intervall lang nicht nach. Kommen
+neue Termine an, waehrend die Warnung steht, prueft es nach 3 s erneut.
+
+Den genauen Grund nennt dcal nur im Journal:
+
+```
+journalctl --user -u dcal -g 'sync error'
+```
+
+Fuer CalDAV heisst ein `401 Unauthorized` dort: App-Passwort neu anlegen und
+das Konto mit `dcal account add caldav …` (gleiche URL und gleicher Name)
+neu eintragen.
 
 ## Fehler & Log
 
@@ -128,7 +167,7 @@ das Format und setzt die Zahl selbst ein.
 ## Tests
 
 ```
-node --test tests/
+node --test
 ```
 
 Deckt nur `Model.js` ab, also die Datums- und Terminmathematik ohne QML.

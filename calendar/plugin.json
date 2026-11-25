@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "Kalender",
     "description": "Datum und Uhrzeit in der Bar, Klick zeigt Monatsraster, Tagesagenda und Termindetails aus DankCalendar",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "author": "Benjamin Werner",
     "type": "widget",
     "capabilities": ["calendar", "clock"],

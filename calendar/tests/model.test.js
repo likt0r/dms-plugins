@@ -237,3 +237,103 @@ test("Jahresfortschritt: Anfang 0 Prozent, Ende 100", () => {
   assert.equal(Model.daysInYear(2026), 365)
   assert.equal(Model.yearProgressPercent(2026, 9, 8), 77)
 })
+
+// ---- Sync-Gesundheit. Formen wie aus `dcal ipc accounts.list` und
+//      `dcal ipc calendars.list` (dcal 2.1.2).
+
+function konto(o) {
+  return {
+    id: o.id, displayName: o.name || o.id, kind: o.kind || "caldav",
+    needsReauth: o.needsReauth === true, authError: o.authError || "",
+    keyringLocked: o.keyringLocked === true, notice: o.notice || "",
+  }
+}
+function kal(accountId, updatedAt, o = {}) {
+  return { accountId, updatedAt, hidden: o.hidden === true, syncDisabled: o.syncDisabled === true }
+}
+const JETZT = Date.parse("2026-11-25T14:00:00+01:00")
+const STUNDE = 3600000
+
+test("Zeitstempel mit Nanosekunden werden gelesen", () => {
+  assert.equal(Model.parseTime("2026-11-25T14:41:26.844819862+01:00"),
+    Date.parse("2026-11-25T14:41:26.844+01:00"))
+  assert.equal(Model.parseTime("2026-11-25T13:41:26Z"), Date.parse("2026-11-25T13:41:26Z"))
+  assert.equal(Model.parseTime(""), null)
+  assert.equal(Model.parseTime("Quatsch"), null)
+})
+
+test("der letzte Sync eines Kontos ist das juengste updatedAt seiner Kalender, auch ausgeblendeter", () => {
+  const last = Model.lastSyncByAccount([
+    kal("a", "2026-11-25T10:00:00+01:00"),
+    kal("a", "2026-11-25T13:30:00+01:00", { hidden: true, syncDisabled: true }),
+    kal("b", "2026-10-10T21:08:02.73+02:00"),
+  ])
+  assert.equal(last.a, Date.parse("2026-11-25T13:30:00+01:00"))
+  assert.equal(last.b, Date.parse("2026-10-10T21:08:02.73+02:00"))
+})
+
+test("ein frisch synchronisiertes Konto hat kein Problem", () => {
+  const p = Model.syncProblems([konto({ id: "a" })], [kal("a", "2026-11-25T13:30:00+01:00")], JETZT, 2 * STUNDE)
+  assert.deepEqual(p, [])
+})
+
+test("ein Konto, das laenger als die Grenze nicht synchronisiert hat, ist veraltet", () => {
+  const p = Model.syncProblems(
+    [konto({ id: "c", name: "correctiv" }), konto({ id: "p", name: "Privat" })],
+    [kal("c", "2026-10-10T21:08:02+02:00"), kal("p", "2026-11-25T13:55:00+01:00")],
+    JETZT, 2 * STUNDE)
+  assert.equal(p.length, 1)
+  assert.equal(p[0].accountId, "c")
+  assert.equal(p[0].name, "correctiv")
+  assert.equal(p[0].kind, "stale")
+  assert.equal(p[0].lastSync, Date.parse("2026-10-10T21:08:02+02:00"))
+})
+
+test("genau an der Grenze ist noch nichts veraltet", () => {
+  const p = Model.syncProblems([konto({ id: "a" })], [kal("a", new Date(JETZT - 2 * STUNDE).toISOString())], JETZT, 2 * STUNDE)
+  assert.deepEqual(p, [])
+})
+
+test("abgelaufene Anmeldung und gesperrter Schluesselbund gehen vor veraltet", () => {
+  const alt = "2026-10-10T21:08:02+02:00"
+  const p = Model.syncProblems(
+    [konto({ id: "g", needsReauth: true }), konto({ id: "k", keyringLocked: true })],
+    [kal("g", alt), kal("k", alt)], JETZT, 2 * STUNDE)
+  assert.deepEqual(p.map(x => [x.accountId, x.kind]), [["g", "reauth"], ["k", "keyring"]])
+})
+
+test("ein Sync-Hinweis von dcal zaehlt, wenn das Konto sonst frisch ist", () => {
+  const p = Model.syncProblems(
+    [konto({ id: "a", notice: "items_skipped,calendar_sync_failed" }), konto({ id: "b", notice: "tasks_unavailable" })],
+    [kal("a", "2026-11-25T13:30:00+01:00"), kal("b", "2026-11-25T13:30:00+01:00")], JETZT, 2 * STUNDE)
+  assert.deepEqual(p.map(x => [x.accountId, x.kind]), [["a", "failed"]])
+})
+
+test("lokale Konten und Konten ohne Kalender gelten nie als veraltet", () => {
+  const p = Model.syncProblems(
+    [konto({ id: "l", kind: "local" }), konto({ id: "leer" })],
+    [kal("l", "2026-01-01T00:00:00Z")], JETZT, 2 * STUNDE)
+  assert.deepEqual(p, [])
+})
+
+test("kaputte Eingaben ergeben keine Probleme statt einer Ausnahme", () => {
+  assert.deepEqual(Model.syncProblems(null, null, JETZT, STUNDE), [])
+  assert.deepEqual(Model.syncProblems({}, "x", JETZT, STUNDE), [])
+})
+
+test("die Problemzeile nennt Konto, Grund und den letzten guten Stand", () => {
+  const stale = { accountId: "c", name: "correctiv", kind: "stale", lastSync: Date.parse("2026-10-10T21:08:02+02:00") }
+  assert.equal(Model.syncProblemText(stale, JETZT), "correctiv: seit 45 Tagen nicht synchronisiert (zuletzt 10.10.)")
+  assert.equal(Model.syncProblemText({ ...stale, lastSync: JETZT - 3 * STUNDE }, JETZT),
+    "correctiv: seit 3 h nicht synchronisiert")
+  assert.equal(Model.syncProblemText({ name: "g", kind: "reauth" }, JETZT), "g: Anmeldung abgelaufen")
+  assert.equal(Model.syncProblemText({ name: "k", kind: "keyring" }, JETZT), "k: Schlüsselbund gesperrt")
+  assert.equal(Model.syncProblemText({ name: "a", kind: "failed" }, JETZT), "a: einzelne Kalender schlagen fehl")
+})
+
+test("die Dauer wird grob genug gerundet, um sie auf einen Blick zu lesen", () => {
+  assert.equal(Model.ageLabel(5 * 60000), "5 min")
+  assert.equal(Model.ageLabel(90 * 60000), "2 h")
+  assert.equal(Model.ageLabel(47 * STUNDE), "47 h")
+  assert.equal(Model.ageLabel(49 * STUNDE), "2 Tagen")
+})

@@ -23,6 +23,16 @@ PluginSettings {
         unit: "h"
     }
 
+    SliderSetting {
+        settingKey: "staleAfterMinutes"
+        label: "Sync-Warnung nach"
+        description: "Hat dcal ein Konto so lange nicht erfolgreich abgeglichen, erscheint ein Warnsymbol in der Bar und ein Hinweis im Popout. dcal gleicht alle 30 min ab"
+        defaultValue: 120
+        minimum: 15
+        maximum: 720
+        unit: "min"
+    }
+
     ToggleSetting {
         settingKey: "showYearBar"
         label: "Jahresbalken"

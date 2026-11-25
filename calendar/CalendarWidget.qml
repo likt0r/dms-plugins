@@ -299,6 +299,169 @@ PluginComponent {
         }
     }
 
+    // ---------------------------------------------------- Sync-Gesundheit
+    //
+    // Ob dcal die Konten noch abgleicht, verraet CalendarService nicht -- es
+    // zeigt einfach den letzten Stand weiter. Eine abgelehnte CalDAV-Anmeldung
+    // fiel so wochenlang nicht auf (dcal 2.1.2 laesst das Konto auf "ok").
+    // Das Plugin fragt dcal darum selbst: alle 5 min Konten und Kalender, die
+    // Auswertung macht Model.syncProblems.
+    //
+    // Ein Konto, das veraltet wirkt, wird erst angestossen und nach 45 s noch
+    // einmal geprueft; gemeldet wird es erst, wenn auch das nichts bringt.
+    // Grund ist der Ruhezustand: dcals Takt laeuft auf der monotonen Uhr, die
+    // im Suspend steht, und holt nach dem Aufwachen bis zu ein Intervall lang
+    // nicht nach. Morgens nach dem Aufklappen gaebe es sonst jedes Mal Alarm.
+    //
+    // Jede Bar-Instanz prueft fuer sich (wie beim Backend-Ausfall oben); bei
+    // zwei Bildschirmen stoesst dcal ein Konto also doppelt an. Das ist
+    // harmlos, dcal sperrt ohnehin unter einer Minute Abstand.
+
+    readonly property int staleMinutes: Math.max(15, Number(pluginData?.staleAfterMinutes ?? 120))
+    readonly property bool syncPruefbar: CalendarService.isDankActive === true
+        && CalendarService.dankConnected === true
+    property var syncProbleme: []
+    // accountId -> true fuer Konten, die schon einmal angestossen wurden und
+    // seitdem veraltet geblieben sind. Faellt raus, sobald sie wieder frisch
+    // sind -- das naechste Veralten bekommt dann wieder seine Schonfrist.
+    property var angestossen: ({})
+    readonly property bool syncGestoert: root.syncProbleme.length > 0
+    readonly property string syncText: root.syncProbleme
+        .map(function(p) { return Model.syncProblemText(p, root.now.getTime()) })
+        .join("\n")
+
+    function syncPruefen() {
+        if (root.syncPruefbar && !syncAbfrage.running)
+            syncAbfrage.running = true
+    }
+
+    function syncAuswerten(exitCode, ausgabe, fehler) {
+        if (exitCode !== 0) {
+            root.protokoll("dcal-Abfrage gescheitert (Exit " + exitCode + "): "
+                + String(fehler || "").trim())
+            return
+        }
+        var daten
+        try {
+            daten = JSON.parse(ausgabe)
+        } catch (e) {
+            root.protokoll("dcal-Antwort unlesbar: " + e + "\n" + String(ausgabe).slice(0, 300))
+            return
+        }
+
+        var probleme = Model.syncProblems(daten.accounts, daten.calendars,
+            Date.now(), root.staleMinutes * 60000)
+
+        var bisher = {}
+        root.syncProbleme.forEach(function(p) { bisher[p.accountId] = true })
+        var angestossen = {}
+        var neu = []
+        probleme = probleme.filter(function(p) {
+            if (p.kind !== "stale")
+                return true
+            if (root.angestossen[p.accountId]) {
+                angestossen[p.accountId] = true
+                return true
+            }
+            angestossen[p.accountId] = true
+            neu.push(p.accountId)
+            // Was schon angezeigt wird, verschwindet nicht fuer die
+            // Schonfrist -- es war ja eben noch ein Problem.
+            return bisher[p.accountId] === true
+        })
+        root.angestossen = angestossen
+
+        neu.forEach(function(id) {
+            Quickshell.execDetached(["dcal", "ipc", "accounts.refresh", "accountId=" + id])
+        })
+        if (neu.length > 0) {
+            root.protokoll("veraltet, Sync angestossen: " + neu.join(", "))
+            nachpruefen.restart()
+        }
+
+        root.syncMelden(probleme, bisher)
+        root.syncProbleme = probleme
+    }
+
+    function syncMelden(probleme, bisher) {
+        var jetzt = Date.now()
+        var aktuell = {}
+        probleme.forEach(function(p) {
+            aktuell[p.accountId] = true
+            var hinweis = p.kind === "reauth" ? "In der Kalender-App neu anmelden."
+                : p.kind === "keyring" ? "Schlüsselbund entsperren, dann synchronisiert dcal von selbst."
+                : "Passwort bzw. App-Passwort prüfen:\njournalctl --user -u dcal -g 'sync error'"
+            root.meldenEinmal("sync:" + p.accountId, p.kind, "Kalender nicht aktuell",
+                Model.syncProblemText(p, jetzt) + "\n" + hinweis,
+                "Konto: " + p.accountId + (p.detail ? "\nFehler: " + p.detail : ""))
+        })
+        Object.keys(bisher).forEach(function(id) {
+            if (!aktuell[id]) {
+                root.protokoll("Konto wieder aktuell: " + id)
+                root.vergessen("sync:" + id)
+            }
+        })
+    }
+
+    // Knopf im Popout: alle Konten anstossen und gleich nachsehen.
+    function jetztSynchronisieren() {
+        Quickshell.execDetached(["dcal", "sync"])
+        nachpruefen.restart()
+    }
+
+    onSyncPruefbarChanged: {
+        if (!root.syncPruefbar) {
+            // Ohne dcal gibt es nichts zu bewerten; die Backend-Box im Popout
+            // und die Meldung "Kein Kalender-Backend" uebernehmen.
+            root.syncProbleme = []
+            root.angestossen = ({})
+        }
+    }
+
+    Timer {
+        id: syncTakt
+        interval: 5 * 60000
+        repeat: true
+        triggeredOnStart: true
+        running: root.syncPruefbar
+        onTriggered: root.syncPruefen()
+    }
+
+    Timer {
+        id: nachpruefen
+        interval: 45000
+        onTriggered: root.syncPruefen()
+    }
+
+    // Kommen neue Termine an, waehrend ein Problem angezeigt wird, hat dcal
+    // wahrscheinlich gerade erfolgreich synchronisiert -- dann nicht bis zum
+    // naechsten Takt mit der Warnung warten.
+    Timer {
+        id: baldPruefen
+        interval: 3000
+        onTriggered: root.syncPruefen()
+    }
+
+    onEventsByDateChanged: {
+        if (root.syncGestoert)
+            baldPruefen.restart()
+    }
+
+    // Beides in einem Aufruf, damit die Auswertung einen zusammenpassenden
+    // Stand sieht. dcal ipc gibt reines JSON aus.
+    Process {
+        id: syncAbfrage
+        command: ["sh", "-c", "printf '{\"accounts\":' && dcal ipc accounts.list"
+            + " && printf ',\"calendars\":' && dcal ipc calendars.list && printf '}'"]
+        stdout: StdioCollector { id: syncAus; waitForEnd: true }
+        stderr: StdioCollector { id: syncFehler; waitForEnd: true }
+        onExited: function(exitCode, exitStatus) {
+            Qt.callLater(function() {
+                root.syncAuswerten(exitStatus === 0 ? exitCode : 128, syncAus.text, syncFehler.text)
+            })
+        }
+    }
+
     // xdg-open und `dcal show` liefen frueher per execDetached, Exit-Code
     // und stderr gingen verloren. Beide kehren sofort zurueck (dcal meldet
     // sich nur beim laufenden Daemon), der Process haelt also nichts fest.
@@ -360,6 +523,16 @@ PluginComponent {
         Row {
             spacing: Theme.spacingXS
 
+            // Ein Konto synchronisiert nicht mehr: die Termine sind womoeglich
+            // alt. Was genau, steht oben im Popout.
+            DIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.syncGestoert
+                name: "sync_problem"
+                size: root.barIconPx
+                color: Theme.warning
+            }
+
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.pillText
@@ -393,12 +566,25 @@ PluginComponent {
     }
 
     verticalBarPill: Component {
-        StyledText {
-            text: root.formatMoment(root.now, root.barFormatVertical)
-            color: Theme.widgetTextColor
-            font.pixelSize: root.barTextPx
-            horizontalAlignment: Text.AlignHCenter
-            lineHeight: 0.95
+        Column {
+            spacing: Theme.spacingXXS
+
+            DIcon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: root.syncGestoert
+                name: "sync_problem"
+                size: root.barIconPx
+                color: Theme.warning
+            }
+
+            StyledText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.formatMoment(root.now, root.barFormatVertical)
+                color: Theme.widgetTextColor
+                font.pixelSize: root.barTextPx
+                horizontalAlignment: Text.AlignHCenter
+                lineHeight: 0.95
+            }
         }
     }
 
@@ -786,6 +972,61 @@ PluginComponent {
                                 color: Theme.error
                                 wrapMode: Text.Wrap
                                 horizontalAlignment: Text.AlignHCenter
+                            }
+                        }
+
+                        // Ein Konto synchronisiert nicht: die Termine unten
+                        // koennen veraltet sein. Je Konto eine Zeile, dazu ein
+                        // Knopf, der dcal anstoesst und gleich nachsieht.
+                        StyledRect {
+                            width: calCol.inner
+                            height: visible ? syncBox.implicitHeight + Theme.spacingS * 2 : 0
+                            visible: root.backendReady && root.syncGestoert
+                            radius: Theme.cornerRadius
+                            color: Theme.withAlpha(Theme.warning, 0.14)
+
+                            Row {
+                                id: syncBox
+                                anchors.centerIn: parent
+                                width: parent.width - Theme.spacingM * 2
+                                spacing: Theme.spacingS
+
+                                DIcon {
+                                    id: syncIcon
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "sync_problem"
+                                    size: 20
+                                    color: Theme.warning
+                                }
+
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: syncBox.width - syncIcon.width - syncBtn.width - 2 * syncBox.spacing
+                                    spacing: 2
+
+                                    Mono {
+                                        width: parent.width
+                                        text: "Termine nicht aktuell"
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Mono {
+                                        width: parent.width
+                                        text: root.syncText
+                                        font.pixelSize: Theme.fontSizeSmall - 1
+                                        color: Theme.surfaceVariantText
+                                        wrapMode: Text.Wrap
+                                    }
+                                }
+
+                                DActionButton {
+                                    id: syncBtn
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    iconName: "sync"
+                                    buttonSize: 30
+                                    iconSize: 18
+                                    tooltipText: "Jetzt synchronisieren"
+                                    onClicked: root.jetztSynchronisieren()
+                                }
                             }
                         }
 
@@ -1387,7 +1628,7 @@ PluginComponent {
     // ---------------------------------------------------------------- IPC
 
     // Steuerung von aussen, etwa aus niri/config.kdl:
-    //   dms ipc call calendar toggle|today|refresh|cycleFormat|status
+    //   dms ipc call calendar toggle|today|refresh|cycleFormat|status|sync
     // Wie bei den anderen Plugins ein nackter IpcHandler. Zwei Fallen: jede
     // Bar instanziiert das Widget, bei mehreren Monitoren antwortet die zuerst
     // registrierte Instanz; und nach "dms ipc call plugins reload" haengt das
@@ -1420,7 +1661,15 @@ PluginComponent {
             if (!root.backendReady)
                 return "kein Backend"
             var n = root.eventsFor(root.todayKey).length
-            return CalendarService.activeBackend + ", heute " + n + " Termine"
+            var s = CalendarService.activeBackend + ", heute " + n + " Termine"
+            return root.syncGestoert ? s + "\n" + root.syncText : s
+        }
+        // Ob alle dcal-Konten aktuell sind; stoesst ausserdem eine Pruefung an.
+        function sync(): string {
+            root.syncPruefen()
+            if (!root.syncPruefbar)
+                return "dcal nicht verbunden"
+            return root.syncGestoert ? root.syncText : "alle Konten aktuell"
         }
         function next(): string {
             var e = root.upcoming

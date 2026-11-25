@@ -533,8 +533,113 @@ function attendeeSummary(attendees) {
   return { total: list.length, accepted: accepted }
 }
 
+// ---- Sync-Gesundheit der dcal-Konten.
+//
+// dcal meldet eine abgelehnte CalDAV-Anmeldung nicht am Konto: needsReauth
+// setzen nur Google und Microsoft, und `dcal account list` zeigt weiter "ok".
+// Der Fehler steht allein im Journal ("sync error: ... 401"). Verlaesslich
+// ist dagegen updatedAt der Kalender: jeder erfolgreiche Sync schreibt alle
+// Kalender des Kontos neu, auch ausgeblendete und vom Sync ausgenommene
+// (sync/engine.go, UpsertCalendar vor dem SyncDisabled-Check). Das juengste
+// updatedAt je Konto ist damit der letzte gute Sync.
+
+var SYNC_NOTICE_FAILED = "calendar_sync_failed"
+var MS_PER_HOUR = 3600000
+
+// dcal schreibt Nanosekunden ("…:26.844819862+01:00"). V8 nimmt das, ob
+// QMLs V4 es tut, ist nicht zugesichert -- auf Millisekunden kuerzen.
+function parseTime(text) {
+  var s = String(text || "").replace(/(\.\d{3})\d+/, "$1")
+  if (s === "") return null
+  var ms = Date.parse(s)
+  return isNaN(ms) ? null : ms
+}
+
+function lastSyncByAccount(calendars) {
+  var out = {}
+  var list = Array.isArray(calendars) ? calendars : []
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i] || {}
+    var id = String(c.accountId || "")
+    var ms = parseTime(c.updatedAt)
+    if (id === "" || ms === null) continue
+    if (out[id] === undefined || ms > out[id]) out[id] = ms
+  }
+  return out
+}
+
+// Ein Eintrag je Konto mit Problem, in der Reihenfolge von accounts. Pro
+// Konto zaehlt nur der schwerste Grund: abgelaufene Anmeldung, gesperrter
+// Schluesselbund, veraltet, dann einzelne gescheiterte Kalender.
+// Lokale Konten und Konten ohne Kalender haben keinen Sync, der veralten
+// koennte.
+function syncProblems(accounts, calendars, nowMs, maxAgeMs) {
+  var out = []
+  var list = Array.isArray(accounts) ? accounts : []
+  var last = lastSyncByAccount(calendars)
+  for (var i = 0; i < list.length; i++) {
+    var a = list[i] || {}
+    var id = String(a.id || "")
+    if (id === "") continue
+    var lastSync = last[id] === undefined ? null : last[id]
+    var notices = String(a.notice || "").split(",")
+    var kind = ""
+    if (a.needsReauth === true) kind = "reauth"
+    else if (a.keyringLocked === true) kind = "keyring"
+    else if (a.kind !== "local" && lastSync !== null && nowMs - lastSync > maxAgeMs) kind = "stale"
+    else if (notices.indexOf(SYNC_NOTICE_FAILED) >= 0) kind = "failed"
+    if (kind === "") continue
+    out.push({
+      accountId: id,
+      name: String(a.displayName || id),
+      kind: kind,
+      lastSync: lastSync,
+      detail: String(a.authError || "")
+    })
+  }
+  return out
+}
+
+function ageLabel(ms) {
+  var min = Math.round(ms / 60000)
+  if (min < 60) return min + " min"
+  var h = Math.round(ms / MS_PER_HOUR)
+  if (h < 48) return h + " h"
+  return Math.floor(ms / MS_PER_DAY) + " Tagen"
+}
+
+function pad2(n) {
+  return n < 10 ? "0" + n : String(n)
+}
+
+function syncProblemText(problem, nowMs) {
+  var p = problem || {}
+  var name = String(p.name || p.accountId || "Konto")
+  switch (p.kind) {
+  case "reauth": return name + ": Anmeldung abgelaufen"
+  case "keyring": return name + ": Schlüsselbund gesperrt"
+  case "failed": return name + ": einzelne Kalender schlagen fehl"
+  case "stale":
+    if (p.lastSync === null || p.lastSync === undefined) return name + ": nicht synchronisiert"
+    var age = nowMs - p.lastSync
+    var text = name + ": seit " + ageLabel(age) + " nicht synchronisiert"
+    // Ab einem Tag hilft das Datum mehr als die Zahl: "wann ging das los?"
+    if (age >= MS_PER_DAY) {
+      var d = new Date(p.lastSync)
+      text += " (zuletzt " + pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + ".)"
+    }
+    return text
+  }
+  return name
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
+    parseTime: parseTime,
+    lastSyncByAccount: lastSyncByAccount,
+    syncProblems: syncProblems,
+    ageLabel: ageLabel,
+    syncProblemText: syncProblemText,
     MAX_DOTS: MAX_DOTS,
     pad2: pad2,
     dateKey: dateKey,
