@@ -16,7 +16,7 @@ PluginSettings {
         color: Theme.surfaceText
     }
 
-    SliderSetting {
+    StepperSetting {
         settingKey: "maxRows"
         label: "Fenster pro Spalte"
         defaultValue: 2
@@ -24,7 +24,7 @@ PluginSettings {
         maximum: 6
     }
 
-    SliderSetting {
+    StepperSetting {
         settingKey: "maxColumns"
         label: "Spalten auf dem Bildschirm"
         defaultValue: 3
@@ -35,9 +35,11 @@ PluginSettings {
     SelectionSetting {
         settingKey: "fill"
         label: "Füllen"
+        description: "Spaltenweise: 1 und 2 untereinander. Zeilenweise: 1 und 2 nebeneinander, 3 unter 1. Schlange: wie zeilenweise, aber die 2. Reihe läuft von rechts zurück (3 unter 2, 4 unter 1)."
         options: [
-            { label: "Spalte für Spalte (1 2 | 3 4)", value: "rows" },
-            { label: "Reihe für Reihe (1 3 | 2 4)", value: "columns" }
+            { label: "Spaltenweise", value: "rows" },
+            { label: "Zeilenweise", value: "columns" },
+            { label: "Schlange", value: "snake" }
         ]
         defaultValue: "rows"
     }
@@ -164,7 +166,7 @@ PluginSettings {
             { id: "output", label: "Monitor", placeholder: "eDP-1", width: 140, required: true },
             { id: "maxRows", label: "Fenster pro Spalte", placeholder: "–", width: 130 },
             { id: "maxColumns", label: "Spalten", placeholder: "–", width: 100 },
-            { id: "fill", label: "Füllen", placeholder: "rows/columns", width: 120 },
+            { id: "fill", label: "Füllen", placeholder: "rows/columns/snake", width: 150 },
             { id: "direction", label: "Richtung", placeholder: "left-to-right/right-to-left", width: 170 },
             { id: "newWindow", label: "Neues Fenster", placeholder: "last/first/after-focused", width: 180 },
             { id: "whenFull", label: "Wenn voll", placeholder: "add-column/next-workspace", width: 170 }

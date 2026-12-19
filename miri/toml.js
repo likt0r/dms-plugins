@@ -17,7 +17,7 @@ var DEFAULTS = {
     masterMaximizeSingle: true
 }
 
-var FILL = ["rows", "columns"]
+var FILL = ["rows", "columns", "snake"]
 var DIRECTION = ["left-to-right", "right-to-left"]
 var NEW_WINDOW = ["last", "first", "after-focused"]
 var WHEN_FULL = ["add-column", "next-workspace"]
