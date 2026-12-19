@@ -35,13 +35,13 @@ PluginSettings {
     SelectionSetting {
         settingKey: "fill"
         label: "Füllen"
-        description: "Spaltenweise: 1 und 2 untereinander. Zeilenweise: 1 und 2 nebeneinander, 3 unter 1. Schlange: wie zeilenweise, aber die 2. Reihe läuft von rechts zurück (3 unter 2, 4 unter 1)."
+        description: "Zeilenweise: 1 und 2 nebeneinander, 3 unter 1. Schlange: wie zeilenweise, aber die 2. Reihe läuft von rechts zurück (3 unter 2, 4 unter 1). Spaltenweise: 1 und 2 untereinander."
         options: [
-            { label: "Spaltenweise", value: "rows" },
             { label: "Zeilenweise", value: "columns" },
-            { label: "Schlange", value: "snake" }
+            { label: "Schlange", value: "snake" },
+            { label: "Spaltenweise", value: "rows" }
         ]
-        defaultValue: "rows"
+        defaultValue: "columns"
     }
 
     SelectionSetting {
@@ -166,7 +166,7 @@ PluginSettings {
             { id: "output", label: "Monitor", placeholder: "eDP-1", width: 140, required: true },
             { id: "maxRows", label: "Fenster pro Spalte", placeholder: "–", width: 130 },
             { id: "maxColumns", label: "Spalten", placeholder: "–", width: 100 },
-            { id: "fill", label: "Füllen", placeholder: "rows/columns/snake", width: 150 },
+            { id: "fill", label: "Füllen", placeholder: "columns/snake/rows", width: 150 },
             { id: "direction", label: "Richtung", placeholder: "left-to-right/right-to-left", width: 170 },
             { id: "newWindow", label: "Neues Fenster", placeholder: "last/first/after-focused", width: 180 },
             { id: "whenFull", label: "Wenn voll", placeholder: "add-column/next-workspace", width: 170 }
