@@ -42,5 +42,7 @@ entsprechenden Meldung.
 
 Das Verzeichnis `miri/` nach `~/.config/DankMaterialShell/plugins/` verlinken
 (siehe [bin/apply im dotfiles-Repo](../README.md)) bzw. in DMS unter
-Einstellungen → Plugins aktivieren. Danach die Pille in der
-DankBar-Belegung platzieren.
+Einstellungen → Plugins aktivieren. Die Pille ist optional: Wer sie will,
+fügt sie unter Einstellungen → Leisten-Widgets hinzu bzw. schaltet sie dort
+an und aus. Die Einstellungen und das Schreiben der Config laufen auch ohne
+Pille.
