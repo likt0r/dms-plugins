@@ -35,7 +35,7 @@ PluginSettings {
     SelectionSetting {
         settingKey: "fill"
         label: "Füllen"
-        description: "Zeilenweise: 1 und 2 nebeneinander, 3 unter 1. Schlange: wie zeilenweise, aber die 2. Reihe läuft von rechts zurück (3 unter 2, 4 unter 1). Spaltenweise: 1 und 2 untereinander."
+        description: "Zeilenweise: 1 und 2 nebeneinander, 3 unter 1. Schlange: wie zeilenweise, aber jede Zeile ab der zweiten läuft von rechts nach links (3 unter 2, 4 unter 1, 5 unter 3). Spaltenweise: 1 und 2 untereinander."
         options: [
             { label: "Zeilenweise", value: "columns" },
             { label: "Schlange", value: "snake" },
