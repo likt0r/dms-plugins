@@ -11,6 +11,7 @@ var DEFAULTS = {
     direction: "left-to-right",
     newWindow: "last",
     whenFull: "next-workspace",
+    whenFullOnMove: "add-column",
     defaultWorkspaceMode: "grid",
     modeCycle: "grid,scroll",
     masterWidth: 50,
@@ -160,6 +161,9 @@ function buildConfig(settings) {
     var whenFull = enumSetting(s.whenFull, WHEN_FULL, DEFAULTS.whenFull)
     if (whenFull !== null)
         gridLines.push("when_full = " + tomlString(whenFull))
+    var whenFullOnMove = enumSetting(s.whenFullOnMove, WHEN_FULL, DEFAULTS.whenFullOnMove)
+    if (whenFullOnMove !== null)
+        gridLines.push("when_full_on_move = " + tomlString(whenFullOnMove))
     sections.push(gridLines.join("\n"))
 
     // [grid.outputs."<name>"] -- eine Tabelle je Eintrag, nur gueltige Felder.
@@ -188,6 +192,9 @@ function buildConfig(settings) {
         var oWhenFull = enumSetting(entry.whenFull, WHEN_FULL, null)
         if (oWhenFull !== null)
             outputLines.push("when_full = " + tomlString(oWhenFull))
+        var oWhenFullOnMove = enumSetting(entry.whenFullOnMove, WHEN_FULL, null)
+        if (oWhenFullOnMove !== null)
+            outputLines.push("when_full_on_move = " + tomlString(oWhenFullOnMove))
         // Eintrag ohne einziges gueltiges Feld (ausser dem Namen) faellt weg.
         if (outputLines.length > 1)
             sections.push(outputLines.join("\n"))

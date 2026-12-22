@@ -67,12 +67,23 @@ PluginSettings {
 
     SelectionSetting {
         settingKey: "whenFull"
-        label: "Wenn die Spalten voll sind"
+        label: "Neue Fenster, wenn voll"
         options: [
             { label: "Weitere Spalten anhängen", value: "add-column" },
             { label: "Auf den nächsten Workspace", value: "next-workspace" }
         ]
         defaultValue: "next-workspace"
+    }
+
+    SelectionSetting {
+        settingKey: "whenFullOnMove"
+        label: "Verschobene Fenster, wenn voll"
+        description: "Was passiert, wenn ein Fenster per Keybind auf einen schon vollen Grid-Workspace verschoben wird."
+        options: [
+            { label: "Weitere Spalten anhängen", value: "add-column" },
+            { label: "Auf den nächsten Workspace", value: "next-workspace" }
+        ]
+        defaultValue: "add-column"
     }
 
     Rectangle {
@@ -169,7 +180,8 @@ PluginSettings {
             { id: "fill", label: "Füllen", placeholder: "columns/snake/rows", width: 150 },
             { id: "direction", label: "Richtung", placeholder: "left-to-right/right-to-left", width: 170 },
             { id: "newWindow", label: "Neues Fenster", placeholder: "last/first/after-focused", width: 180 },
-            { id: "whenFull", label: "Wenn voll", placeholder: "add-column/next-workspace", width: 170 }
+            { id: "whenFull", label: "Neu, wenn voll", placeholder: "add-column/next-workspace", width: 170 },
+            { id: "whenFullOnMove", label: "Move, wenn voll", placeholder: "add-column/next-workspace", width: 170 }
         ]
     }
 }

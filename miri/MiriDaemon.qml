@@ -58,6 +58,7 @@ PluginComponent {
             direction: service.loadPluginData(id, "direction", "left-to-right"),
             newWindow: service.loadPluginData(id, "newWindow", "last"),
             whenFull: service.loadPluginData(id, "whenFull", "next-workspace"),
+            whenFullOnMove: service.loadPluginData(id, "whenFullOnMove", "add-column"),
             defaultWorkspaceMode: service.loadPluginData(id, "defaultWorkspaceMode", "grid"),
             modeCycle: service.loadPluginData(id, "modeCycle", "grid,scroll"),
             masterWidth: service.loadPluginData(id, "masterWidth", 50),
