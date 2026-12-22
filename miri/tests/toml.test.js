@@ -23,6 +23,13 @@ test("when_full_on_move defaults to add-column", () => {
     assert.match(gridSection(text), /^when_full_on_move = "add-column"$/m)
 })
 
+test("add-row is accepted for both when_full settings", () => {
+    const text = Toml.buildConfig({ whenFull: "add-row", whenFullOnMove: "add-row" })
+    const grid = gridSection(text)
+    assert.match(grid, /^when_full = "add-row"$/m)
+    assert.match(grid, /^when_full_on_move = "add-row"$/m)
+})
+
 test("when_full_on_move is written from the setting", () => {
     const text = Toml.buildConfig({ whenFullOnMove: "next-workspace" })
     assert.match(gridSection(text), /^when_full_on_move = "next-workspace"$/m)
@@ -54,10 +61,13 @@ test("the daemon reads whenFullOnMove with the same default", () => {
     assert.match(qml, /whenFullOnMove: service\.loadPluginData\(id, "whenFullOnMove", "add-column"\)/)
 })
 
-test("the settings UI offers both choices for moved windows", () => {
+test("the settings UI offers every choice for both full-grid settings", () => {
     const qml = fs.readFileSync(path.join(__dirname, "..", "Settings.qml"), "utf8")
     assert.match(qml, /settingKey: "whenFullOnMove"/)
-    const block = qml.slice(qml.indexOf('settingKey: "whenFullOnMove"'))
-    assert.match(block.slice(0, 600), /"add-column"/)
-    assert.match(block.slice(0, 600), /"next-workspace"/)
+    for (const key of ["whenFull", "whenFullOnMove"]) {
+        const block = qml.slice(qml.indexOf(`settingKey: "${key}"`)).slice(0, 700)
+        for (const value of ["add-column", "add-row", "next-workspace"]) {
+            assert.match(block, new RegExp(`"${value}"`), `${key} missing ${value}`)
+        }
+    }
 })

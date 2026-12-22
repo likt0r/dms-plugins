@@ -21,7 +21,7 @@ var DEFAULTS = {
 var FILL = ["columns", "snake", "rows"]
 var DIRECTION = ["left-to-right", "right-to-left"]
 var NEW_WINDOW = ["last", "first", "after-focused"]
-var WHEN_FULL = ["add-column", "next-workspace"]
+var WHEN_FULL = ["add-column", "add-row", "next-workspace"]
 var WORKSPACE_MODES = ["grid", "scroll", "master"]
 
 function tomlString(value) {
