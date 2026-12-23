@@ -170,20 +170,10 @@ PluginSettings {
         color: Theme.surfaceText
     }
 
-    ListSettingWithInput {
+    OutputRulesSetting {
         settingKey: "outputs"
         label: "Abweichende Einstellungen je Monitor"
-        description: "Monitor-Name wie ihn `niri msg outputs` in Klammern zeigt (z. B. eDP-1). Leere Felder übernehmen den Wert von oben."
+        description: "Erkennt Monitore eindeutig über Hersteller, Modell und Seriennummer (unabhängig vom Anschluss-Port) oder über Auflösung und Bildschirmgröße. Nicht gesetzte Felder übernehmen den Standard von oben."
         defaultValue: []
-        fields: [
-            { id: "output", label: "Monitor", placeholder: "eDP-1", width: 140, required: true },
-            { id: "maxRows", label: "Fenster pro Spalte", placeholder: "–", width: 130 },
-            { id: "maxColumns", label: "Spalten", placeholder: "–", width: 100 },
-            { id: "fill", label: "Füllen", placeholder: "columns/snake/rows", width: 150 },
-            { id: "direction", label: "Richtung", placeholder: "left-to-right/right-to-left", width: 170 },
-            { id: "newWindow", label: "Neues Fenster", placeholder: "last/first/after-focused", width: 180 },
-            { id: "whenFull", label: "Neu, wenn voll", placeholder: "add-column/add-row/next-workspace", width: 220 },
-            { id: "whenFullOnMove", label: "Move, wenn voll", placeholder: "add-column/add-row/next-workspace", width: 220 }
-        ]
     }
 }

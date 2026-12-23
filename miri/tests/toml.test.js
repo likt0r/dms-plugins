@@ -50,10 +50,59 @@ test("per-output when_full_on_move overrides the global one only where set", () 
             { output: "DP-7" },
         ],
     })
-    const output = text.split("\n\n").find((s) => s.startsWith('[grid.outputs."eDP-1"]'))
-    assert.match(output, /^when_full_on_move = "add-column"$/m)
+    const rule = text.split("\n\n").find((s) => s.startsWith("[[grid.output_rules]]\n"))
+    assert.ok(rule, "no [[grid.output_rules]] section")
+    assert.match(rule, /^output = "eDP-1"$/m)
+    assert.match(rule, /^when_full_on_move = "add-column"$/m)
     // DP-7 hat kein gueltiges Feld ausser dem Namen und faellt deshalb weg
     assert.doesNotMatch(text, /DP-7/)
+})
+
+test("hardware IDs with spaces and dots are preserved in output_rules", () => {
+    const text = Toml.buildConfig({
+        outputs: [
+            { output: "Acer Technologies XB323U TKWEE0018521", maxColumns: 3, maxRows: 2 },
+            { output: "Dell Inc. U2720Q", maxColumns: 2 },
+        ],
+    })
+    const rules = text.split("\n\n").filter((s) => s.startsWith("[[grid.output_rules]]\n"))
+    assert.equal(rules.length, 2)
+    assert.match(rules[0], /^output = "Acer Technologies XB323U TKWEE0018521"$/m)
+    assert.match(rules[0], /^max_columns = 3$/m)
+    assert.match(rules[1], /^output = "Dell Inc\. U2720Q"$/m)
+})
+
+test("resolution and diagonal rules are written and accept German decimal commas", () => {
+    const text = Toml.buildConfig({
+        outputs: [
+            {
+                matchType: "size",
+                output: "ignored-leftover",
+                maxWidth: "1920",
+                maxDiagonal: "15,6",
+                maxColumns: "2",
+            },
+            {
+                matchType: "size",
+                minWidth: 2560,
+                minDiagonal: 27,
+                maxColumns: 4,
+            },
+            {
+                matchType: "size",
+                maxColumns: 2,
+            },
+        ],
+    })
+    const rules = text.split("\n\n").filter((s) => s.startsWith("[[grid.output_rules]]\n"))
+    assert.equal(rules.length, 2)
+    assert.doesNotMatch(rules[0], /ignored-leftover/)
+    assert.match(rules[0], /^max_width = 1920$/m)
+    assert.match(rules[0], /^max_diagonal = 15\.6$/m)
+    assert.match(rules[0], /^max_columns = 2$/m)
+    assert.match(rules[1], /^min_width = 2560$/m)
+    assert.match(rules[1], /^min_diagonal = 27\.0$/m)
+    assert.match(rules[1], /^max_columns = 4$/m)
 })
 
 test("the daemon reads whenFullOnMove with the same default", () => {

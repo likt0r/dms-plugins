@@ -42,7 +42,7 @@ function toNumber(value) {
     if (typeof value === "number")
         return value
     if (typeof value === "string" && value.trim() !== "")
-        return Number(value)
+        return Number(value.trim().replace(",", "."))
     return NaN
 }
 
@@ -111,11 +111,29 @@ function modeList(value, fallback) {
     return out.length > 0 ? out : null
 }
 
-// Nur [A-Za-z0-9._-] behalten; alles andere (auch Leerzeichen) faellt weg.
-function outputName(value) {
+// Optionale Dezimalzahl in [min, max]; fehlend -> fallback, ungueltig -> null (weglassen).
+function optionalFloatSetting(value, min, max, fallback) {
+    if (isMissing(value))
+        return fallback
+    var n = toNumber(value)
+    if (!isFinite(n))
+        return null
+    if (n < min)
+        n = min
+    if (n > max)
+        n = max
+    return n
+}
+
+// Monitor-Kennung (EDID "Hersteller Modell Seriennummer", "Hersteller Modell" oder Port):
+// Steuerzeichen raus, Leerzeichen zusammenziehen, sonst unveraendert erhalten.
+function outputIdentifier(value) {
     if (isMissing(value))
         return ""
-    return String(value).replace(/[^A-Za-z0-9._-]/g, "")
+    return String(value)
+        .replace(/[\x00-\x1f\x7f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
 }
 
 function buildConfig(settings) {
@@ -166,38 +184,62 @@ function buildConfig(settings) {
         gridLines.push("when_full_on_move = " + tomlString(whenFullOnMove))
     sections.push(gridLines.join("\n"))
 
-    // [grid.outputs."<name>"] -- eine Tabelle je Eintrag, nur gueltige Felder.
+    // [[grid.output_rules]] -- geordnete Monitor-Regeln (eindeutige EDID-Kennung, Port oder Groesse/Aufloesung).
     var outputs = Array.isArray(s.outputs) ? s.outputs : []
     for (var i = 0; i < outputs.length; i++) {
         var entry = outputs[i] || {}
-        var name = outputName(entry.output)
-        if (name === "")
+        var matchLines = []
+        if (entry.matchType !== "size") {
+            var identifier = outputIdentifier(entry.output)
+            if (identifier !== "")
+                matchLines.push("output = " + tomlString(identifier))
+        }
+        var minW = intSetting(entry.minWidth, 1, 20000, null)
+        if (minW !== null)
+            matchLines.push("min_width = " + minW)
+        var maxW = intSetting(entry.maxWidth, 1, 20000, null)
+        if (maxW !== null)
+            matchLines.push("max_width = " + maxW)
+        var minH = intSetting(entry.minHeight, 1, 20000, null)
+        if (minH !== null)
+            matchLines.push("min_height = " + minH)
+        var maxH = intSetting(entry.maxHeight, 1, 20000, null)
+        if (maxH !== null)
+            matchLines.push("max_height = " + maxH)
+        var minDiag = optionalFloatSetting(entry.minDiagonal, 1, 200, null)
+        if (minDiag !== null)
+            matchLines.push("min_diagonal = " + minDiag.toFixed(1))
+        var maxDiag = optionalFloatSetting(entry.maxDiagonal, 1, 200, null)
+        if (maxDiag !== null)
+            matchLines.push("max_diagonal = " + maxDiag.toFixed(1))
+        if (matchLines.length === 0)
             continue
-        var outputLines = ["[grid.outputs." + tomlString(name) + "]"]
+
+        var overrideLines = []
         var oRows = intSetting(entry.maxRows, 1, 20, null)
         if (oRows !== null)
-            outputLines.push("max_rows = " + oRows)
+            overrideLines.push("max_rows = " + oRows)
         var oColumns = intSetting(entry.maxColumns, 1, 20, null)
         if (oColumns !== null)
-            outputLines.push("max_columns = " + oColumns)
+            overrideLines.push("max_columns = " + oColumns)
         var oFill = enumSetting(entry.fill, FILL, null)
         if (oFill !== null)
-            outputLines.push("fill = " + tomlString(oFill))
+            overrideLines.push("fill = " + tomlString(oFill))
         var oDirection = enumSetting(entry.direction, DIRECTION, null)
         if (oDirection !== null)
-            outputLines.push("direction = " + tomlString(oDirection))
+            overrideLines.push("direction = " + tomlString(oDirection))
         var oNewWindow = enumSetting(entry.newWindow, NEW_WINDOW, null)
         if (oNewWindow !== null)
-            outputLines.push("new_window = " + tomlString(oNewWindow))
+            overrideLines.push("new_window = " + tomlString(oNewWindow))
         var oWhenFull = enumSetting(entry.whenFull, WHEN_FULL, null)
         if (oWhenFull !== null)
-            outputLines.push("when_full = " + tomlString(oWhenFull))
+            overrideLines.push("when_full = " + tomlString(oWhenFull))
         var oWhenFullOnMove = enumSetting(entry.whenFullOnMove, WHEN_FULL, null)
         if (oWhenFullOnMove !== null)
-            outputLines.push("when_full_on_move = " + tomlString(oWhenFullOnMove))
-        // Eintrag ohne einziges gueltiges Feld (ausser dem Namen) faellt weg.
-        if (outputLines.length > 1)
-            sections.push(outputLines.join("\n"))
+            overrideLines.push("when_full_on_move = " + tomlString(oWhenFullOnMove))
+        // Regel ohne einziges gueltiges Feld faellt weg.
+        if (overrideLines.length > 0)
+            sections.push(["[[grid.output_rules]]"].concat(matchLines, overrideLines).join("\n"))
     }
 
     // [master] -- Breite immer mit einer Nachkommastelle.

@@ -10,8 +10,9 @@ Modus des fokussierten Workspaces in der Leiste.
 - **Einstellungen**: Grid-Größe (`maxRows`, `maxColumns`), Füllreihenfolge,
   Richtung, Platz neuer Fenster, Verhalten bei vollen Spalten, Startmodus
   neuer Workspaces, die Modus-Schleife (`modeCycle`) und der Master-Stack.
-  Dazu lassen sich pro Monitor abweichende Werte eintragen (Name wie ihn
-  `niri msg outputs` in Klammern zeigt).
+  Dazu lassen sich pro Monitor abweichende Werte eintragen — eindeutig über
+  Hersteller, Modell und Seriennummer (unabhängig vom Anschluss-Port) oder
+  über Auflösung und Bildschirmdiagonale.
 - **Leisten-Pille**: Icon und kurzer Text für den aktuellen Modus des
   fokussierten Workspaces (`Grid`, `Scrollen`, `Master`); ohne Workspace bzw.
   solange miri nicht läuft steht dort ein gedimmtes `grid_off` mit `–`. Ein

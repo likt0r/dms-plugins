@@ -54,7 +54,7 @@ PluginComponent {
         return {
             maxRows: service.loadPluginData(id, "maxRows", 2),
             maxColumns: service.loadPluginData(id, "maxColumns", 3),
-            fill: service.loadPluginData(id, "fill", "rows"),
+            fill: service.loadPluginData(id, "fill", "columns"),
             direction: service.loadPluginData(id, "direction", "left-to-right"),
             newWindow: service.loadPluginData(id, "newWindow", "last"),
             whenFull: service.loadPluginData(id, "whenFull", "next-workspace"),
