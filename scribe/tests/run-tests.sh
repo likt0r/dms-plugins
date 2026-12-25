@@ -2,7 +2,7 @@
 # Runs every test in the repo. No arguments, no options, no network.
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 status=0
 
 run() {
@@ -20,6 +20,7 @@ run() {
 # -B: no __pycache__ next to the sources.
 run "scribe CLI (python)" python3 -B tests/cli-test.py
 run "backends (python)" python3 -B tests/contract-test.py
+run "mock server (python)" python3 -B tests/mock-server-test.py
 
 if command -v node >/dev/null 2>&1; then
   run "Model.js (node)" node tests/model-test.js
@@ -76,8 +77,10 @@ fi
 QMLLINT=$(command -v qmllint || echo /usr/lib/qt6/bin/qmllint)
 printf '%-24s' "qml syntax"
 if [[ -x "$QMLLINT" ]]; then
-  if "$QMLLINT" --compiler disable ScribeWidget.qml 2>&1 \
-      | grep -qiE 'syntax|unexpected token|expected token'; then
+  # Not piped: grep -q stops at the first match, and under pipefail the
+  # SIGPIPE that qmllint then gets would turn a found parse error into "ok".
+  if grep -qiE 'syntax|unexpected token|expected token' \
+      < <("$QMLLINT" --compiler disable ScribeWidget.qml 2>&1); then
     echo "FAILED"
     "$QMLLINT" --compiler disable ScribeWidget.qml 2>&1 \
       | grep -iE 'syntax|unexpected token|expected token' | sed 's/^/    /'
