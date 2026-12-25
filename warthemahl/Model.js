@@ -15,7 +15,15 @@ var ICON_FISH = "set_meal"
 var FISH_PATTERN = /fisch|lachs|forelle|kabeljau|dorsch|hering|seelachs|scholle|garnele/i
 
 function emptyMenu() {
-  return { days: [], pdfUrl: "", weekLabel: "", sourceUrl: "", fetchedAt: 0, stale: false, error: "" }
+  return {
+    days: [],
+    pdfUrl: "",
+    weekLabel: "",
+    sourceUrl: "",
+    fetchedAt: 0,
+    stale: false,
+    error: "",
+  }
 }
 
 // The helper always prints one JSON object, but a crashed interpreter or a
@@ -183,6 +191,6 @@ if (typeof module !== "undefined") {
     statusLine: statusLine,
     weekNote: weekNote,
     barLabel: barLabel,
-    tooltipText: tooltipText
+    tooltipText: tooltipText,
   }
 }

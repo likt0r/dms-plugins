@@ -64,25 +64,51 @@ const anthropicRaw = {
     seven_day_opus: null,
     extra_usage: { is_enabled: false },
     limits: [
-      { kind: "session", group: "session", percent: 3, resets_at: "2026-11-16T14:40:00+00:00", scope: null },
-      { kind: "weekly_all", group: "weekly", percent: 57, resets_at: "2026-11-19T00:00:00+00:00", scope: null },
-      { kind: "weekly_scoped", group: "weekly", percent: 38, resets_at: "2026-11-19T00:00:00+00:00",
-        scope: { model: { id: null, display_name: "Fable" }, surface: null } }
-    ]
-  }
+      {
+        kind: "session",
+        group: "session",
+        percent: 3,
+        resets_at: "2026-11-16T14:40:00+00:00",
+        scope: null,
+      },
+      {
+        kind: "weekly_all",
+        group: "weekly",
+        percent: 57,
+        resets_at: "2026-11-19T00:00:00+00:00",
+        scope: null,
+      },
+      {
+        kind: "weekly_scoped",
+        group: "weekly",
+        percent: 38,
+        resets_at: "2026-11-19T00:00:00+00:00",
+        scope: { model: { id: null, display_name: "Fable" }, surface: null },
+      },
+    ],
+  },
 }
 
 test("plan label combines subscription and tier", () => {
-  assert.equal(Model.anthropicPlan({ subscriptionType: "team", rateLimitTier: "default_claude_max_5x" }), "Team · Max 5x")
-  assert.equal(Model.anthropicPlan({ subscriptionType: "max", rateLimitTier: "default_claude_max_20x" }), "Max 20x")
-  assert.equal(Model.anthropicPlan({ subscriptionType: "pro", rateLimitTier: "default_claude_pro" }), "Pro")
+  assert.equal(
+    Model.anthropicPlan({ subscriptionType: "team", rateLimitTier: "default_claude_max_5x" }),
+    "Team · Max 5x"
+  )
+  assert.equal(
+    Model.anthropicPlan({ subscriptionType: "max", rateLimitTier: "default_claude_max_20x" }),
+    "Max 20x"
+  )
+  assert.equal(
+    Model.anthropicPlan({ subscriptionType: "pro", rateLimitTier: "default_claude_pro" }),
+    "Pro"
+  )
   assert.equal(Model.anthropicPlan(null), "")
 })
 
 test("limits[] wins; scoped weekly limits are rows, not rings", () => {
   const p = Model.normalize(anthropicRaw)
   assert.equal(p.limits.length, 3)
-  const scoped = p.limits.find(l => l.detail === "Fable")
+  const scoped = p.limits.find((l) => l.detail === "Fable")
   assert.equal(scoped.label, "Woche")
   assert.equal(scoped.ring, false)
   assert.equal(scoped.percent, 38)
@@ -91,15 +117,33 @@ test("limits[] wins; scoped weekly limits are rows, not rings", () => {
 
 test("rings go from the longest window (outside) to the shortest", () => {
   const rings = Model.rings(Model.normalize(anthropicRaw), NOW)
-  assert.deepEqual(rings.map(r => [r.key, r.percent]), [["weekly_all", 57], ["session", 3]])
+  assert.deepEqual(
+    rings.map((r) => [r.key, r.percent]),
+    [
+      ["weekly_all", 57],
+      ["session", 3],
+    ]
+  )
 })
 
 test("every ring has a slot for its colour, scoped rows share the weekly one", () => {
   const p = Model.normalize(anthropicRaw)
-  assert.deepEqual(p.limits.map(l => l.slot), ["5h", "week", "week"])
-  assert.deepEqual(Model.rings(p, NOW).map(r => r.slot), ["week", "5h"])
-  assert.deepEqual(Model.slotsOf("anthropic").map(s => s[0]), ["week", "5h"])
-  assert.deepEqual(Model.slotsOf("opencode-go").map(s => s[0]), ["month", "week", "5h"])
+  assert.deepEqual(
+    p.limits.map((l) => l.slot),
+    ["5h", "week", "week"]
+  )
+  assert.deepEqual(
+    Model.rings(p, NOW).map((r) => r.slot),
+    ["week", "5h"]
+  )
+  assert.deepEqual(
+    Model.slotsOf("anthropic").map((s) => s[0]),
+    ["week", "5h"]
+  )
+  assert.deepEqual(
+    Model.slotsOf("opencode-go").map((s) => s[0]),
+    ["month", "week", "5h"]
+  )
 })
 
 test("colour keys match the settings keys", () => {
@@ -118,14 +162,31 @@ test("legacy response without limits[] still works", () => {
   delete raw.usage.limits
   raw.usage.seven_day_opus = { utilization: 12, resets_at: "2026-11-19T00:00:00+00:00" }
   const p = Model.normalize(raw)
-  assert.deepEqual(p.limits.map(l => [l.key, l.percent, l.ring]),
-    [["five_hour", 3, true], ["seven_day", 57, true], ["seven_day_opus", 12, false]])
+  assert.deepEqual(
+    p.limits.map((l) => [l.key, l.percent, l.ring]),
+    [
+      ["five_hour", 3, true],
+      ["seven_day", 57, true],
+      ["seven_day_opus", 12, false],
+    ]
+  )
 })
 
 test("extra usage only shows when enabled", () => {
   const raw = JSON.parse(JSON.stringify(anthropicRaw))
-  raw.usage.extra_usage = { is_enabled: true, monthly_limit: 50, used_credits: 12.5, utilization: 25, currency: "USD" }
-  assert.deepEqual(Model.normalize(raw).extra, { percent: 25, used: 12.5, limit: 50, currency: "USD" })
+  raw.usage.extra_usage = {
+    is_enabled: true,
+    monthly_limit: 50,
+    used_credits: 12.5,
+    utilization: 25,
+    currency: "USD",
+  }
+  assert.deepEqual(Model.normalize(raw).extra, {
+    percent: 25,
+    used: 12.5,
+    limit: 50,
+    currency: "USD",
+  })
 })
 
 // --- opencode Go ------------------------------------------------------------
@@ -134,15 +195,26 @@ test("current Go shape: rolling, weekly, monthly; rate-limited counts as full", 
   const p = Model.normalize({
     provider: "opencode-go",
     fetchedAt: NOW,
-    usage: { usage: {
-      rolling: { status: "rate-limited", percent: 97.5, resetsAt: "2026-11-16T11:00:00Z" },
-      weekly: { status: "ok", percent: 40, resetsAt: "2026-11-20T00:00:00Z" },
-      monthly: { status: "ok", percent: 12, resetsAt: "2026-12-01T00:00:00Z" }
-    } }
+    usage: {
+      usage: {
+        rolling: { status: "rate-limited", percent: 97.5, resetsAt: "2026-11-16T11:00:00Z" },
+        weekly: { status: "ok", percent: 40, resetsAt: "2026-11-20T00:00:00Z" },
+        monthly: { status: "ok", percent: 12, resetsAt: "2026-12-01T00:00:00Z" },
+      },
+    },
   })
-  assert.deepEqual(Model.rings(p, NOW).map(r => [r.key, r.percent, r.severity]),
-    [["monthly", 12, "normal"], ["weekly", 40, "normal"], ["rolling", 100, "critical"]])
-  assert.deepEqual(Model.rings(p, NOW).map(r => r.slot), ["month", "week", "5h"])
+  assert.deepEqual(
+    Model.rings(p, NOW).map((r) => [r.key, r.percent, r.severity]),
+    [
+      ["monthly", 12, "normal"],
+      ["weekly", 40, "normal"],
+      ["rolling", 100, "critical"],
+    ]
+  )
+  assert.deepEqual(
+    Model.rings(p, NOW).map((r) => r.slot),
+    ["month", "week", "5h"]
+  )
 })
 
 test("first Go shape from the PR: usagePercent and resetInSec", () => {
@@ -153,10 +225,10 @@ test("first Go shape from the PR: usagePercent and resetInSec", () => {
       useBalance: false,
       rollingUsage: { usagePercent: 20, resetInSec: 3600, status: "ok" },
       weeklyUsage: { usagePercent: 50, resetInSec: 86400, status: "ok" },
-      monthlyUsage: { usagePercent: 5, resetInSec: 864000, status: "ok" }
-    }
+      monthlyUsage: { usagePercent: 5, resetInSec: 864000, status: "ok" },
+    },
   })
-  const rolling = p.limits.find(l => l.key === "rolling")
+  const rolling = p.limits.find((l) => l.key === "rolling")
   assert.equal(rolling.percent, 20)
   assert.equal(rolling.resetsAt, NOW + 3600 * 1000)
   assert.equal(p.limits.length, 3)
@@ -180,7 +252,12 @@ test("severity thresholds", () => {
 
 test("a failed fetch keeps the last values and shows the error", () => {
   const good = Model.normalize(anthropicRaw)
-  const bad = Model.normalize({ provider: "anthropic", error: "Token abgelaufen", errorKind: "auth", fetchedAt: NOW + 1 })
+  const bad = Model.normalize({
+    provider: "anthropic",
+    error: "Token abgelaufen",
+    errorKind: "auth",
+    fetchedAt: NOW + 1,
+  })
   const merged = Model.merge(good, bad)
   assert.equal(merged.limits.length, 3)
   assert.equal(merged.error, "Token abgelaufen")
@@ -214,7 +291,7 @@ test("reset and age texts", () => {
 function runScript(args, env) {
   const out = execFileSync(path.join(root, "bin", "ai-usage"), args, {
     env: Object.assign({ PATH: process.env.PATH, HOME: os.tmpdir() }, env),
-    encoding: "utf8"
+    encoding: "utf8",
   })
   return JSON.parse(out)
 }
@@ -227,8 +304,17 @@ test("script: unknown provider is a config error with exit 0", () => {
 test("script: expired Claude token is reported without a request", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aiusage-"))
   const file = path.join(dir, "creds.json")
-  fs.writeFileSync(file, JSON.stringify({ claudeAiOauth: {
-    accessToken: "x", expiresAt: 1000, subscriptionType: "max", rateLimitTier: "default_claude_max_20x" } }))
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      claudeAiOauth: {
+        accessToken: "x",
+        expiresAt: 1000,
+        subscriptionType: "max",
+        rateLimitTier: "default_claude_max_20x",
+      },
+    })
+  )
   const viaFile = runScript(["anthropic"], { AI_USAGE_CLAUDE_CREDENTIALS: file })
   assert.equal(viaFile.errorKind, "auth")
   assert.match(viaFile.error, /abgelaufen/)
@@ -238,11 +324,19 @@ test("script: expired Claude token is reported without a request", () => {
 })
 
 test("script: failing command and missing file are auth errors", () => {
-  assert.match(runScript(["anthropic"], { AI_USAGE_CLAUDE_COMMAND: "echo nope >&2; exit 255" }).error, /Code 255: nope/)
-  assert.equal(runScript(["anthropic"], { AI_USAGE_CLAUDE_CREDENTIALS: "/nonexistent" }).errorKind, "auth")
+  assert.match(
+    runScript(["anthropic"], { AI_USAGE_CLAUDE_COMMAND: "echo nope >&2; exit 255" }).error,
+    /Code 255: nope/
+  )
+  assert.equal(
+    runScript(["anthropic"], { AI_USAGE_CLAUDE_CREDENTIALS: "/nonexistent" }).errorKind,
+    "auth"
+  )
 })
 
 test("script: no Go key anywhere is a config error", () => {
-  const out = runScript(["opencode-go"], { XDG_DATA_HOME: fs.mkdtempSync(path.join(os.tmpdir(), "aiusage-")) })
+  const out = runScript(["opencode-go"], {
+    XDG_DATA_HOME: fs.mkdtempSync(path.join(os.tmpdir(), "aiusage-")),
+  })
   assert.equal(out.errorKind, "config")
 })

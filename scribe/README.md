@@ -48,16 +48,16 @@ Prüfen, ob alles sitzt:
 
 ## Bedienung
 
-| | |
-|---|---|
+|                          |                                                |
+| ------------------------ | ---------------------------------------------- |
 | **Keybind / Linksklick** | Prompt wählen, dann die Markierung korrigieren |
-| **Pfeile / `hjkl`** | zwischen den Kacheln bewegen |
-| **`1`–`9`** | Kachel direkt wählen |
-| **Enter** | mit dem gewählten Prompt korrigieren |
-| **letzte Kachel** | stattdessen eine Einmal-Anweisung tippen |
-| **`s` / `p`** | Einstellungen / Prompts, ohne Maus |
-| **Rechtsklick** | Overlay weg bzw. laufenden Abruf abbrechen |
-| **Escape** | schließen ohne zu korrigieren |
+| **Pfeile / `hjkl`**      | zwischen den Kacheln bewegen                   |
+| **`1`–`9`**              | Kachel direkt wählen                           |
+| **Enter**                | mit dem gewählten Prompt korrigieren           |
+| **letzte Kachel**        | stattdessen eine Einmal-Anweisung tippen       |
+| **`s` / `p`**            | Einstellungen / Prompts, ohne Maus             |
+| **Rechtsklick**          | Overlay weg bzw. laufenden Abruf abbrechen     |
+| **Escape**               | schließen ohne zu korrigieren                  |
 
 Die Karte dahinter (Settings-Knopf oder `s`) hat drei Bereiche — History,
 Prompts, Einstellungen — und ist durchgehend tastaturbedienbar (`←`/`→`

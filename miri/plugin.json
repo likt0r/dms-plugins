@@ -1,18 +1,18 @@
 {
-    "id": "miri",
-    "name": "miri (Fenster-Layout)",
-    "description": "Grid/Scrollen pro Workspace für niri: Einstellungen und Anzeige in der Leiste",
-    "version": "1.0.0",
-    "author": "Benjamin Werner",
-    "type": "composite",
-    "capabilities": ["daemon", "dankbar-widget"],
-    "icon": "grid_view",
-    "components": {
-        "daemon": "./MiriDaemon.qml",
-        "widget": "./MiriWidget.qml"
-    },
-    "settings": "./Settings.qml",
-    "startupCheck": "./StartupCheck.qml",
-    "dependencies": ["miri"],
-    "permissions": ["settings_read", "settings_write"]
+  "id": "miri",
+  "name": "miri (Fenster-Layout)",
+  "description": "Grid/Scrollen pro Workspace für niri: Einstellungen und Anzeige in der Leiste",
+  "version": "1.0.0",
+  "author": "Benjamin Werner",
+  "type": "composite",
+  "capabilities": ["daemon", "dankbar-widget"],
+  "icon": "grid_view",
+  "components": {
+    "daemon": "./MiriDaemon.qml",
+    "widget": "./MiriWidget.qml"
+  },
+  "settings": "./Settings.qml",
+  "startupCheck": "./StartupCheck.qml",
+  "dependencies": ["miri"],
+  "permissions": ["settings_read", "settings_write"]
 }

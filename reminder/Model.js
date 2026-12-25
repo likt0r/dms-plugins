@@ -11,7 +11,9 @@ var UNIT_ORDER = ["h", "m", "s"]
 var DEFAULT_PRESETS = "5m, 10m, 15m, 25m, 45m, 1h"
 
 function normalizeUnit(unit) {
-  var u = String(unit || "m").toLowerCase().charAt(0)
+  var u = String(unit || "m")
+    .toLowerCase()
+    .charAt(0)
   return UNIT_SECONDS[u] ? u : "m"
 }
 
@@ -22,7 +24,9 @@ function normalizeUnit(unit) {
 //                  (1 h 30 min; "5m30" = 5 min 30 s)
 //   "14:30", "14.30" -> bis zum nächsten 14:30, heute oder morgen
 function parseDuration(text, now, bareUnit) {
-  var spec = String(text || "").replace(/\s+/g, "").toLowerCase()
+  var spec = String(text || "")
+    .replace(/\s+/g, "")
+    .toLowerCase()
   if (!spec) return null
   var m
 
@@ -30,7 +34,8 @@ function parseDuration(text, now, bareUnit) {
     var h = parseInt(m[1], 10)
     var min = parseInt(m[2], 10)
     if (h > 23 || min > 59) return null
-    var base = now instanceof Date ? now : new Date(now === undefined || now === null ? Date.now() : now)
+    var base =
+      now instanceof Date ? now : new Date(now === undefined || now === null ? Date.now() : now)
     var target = new Date(base.getTime())
     target.setHours(h, min, 0, 0)
     if (target.getTime() <= base.getTime()) target.setDate(target.getDate() + 1)
@@ -45,7 +50,7 @@ function parseDuration(text, now, bareUnit) {
   // Folge aus Zahl+Einheit, Einheiten absteigend, jede höchstens einmal.
   var re = /(\d+)(min|h|m|s)?/g
   var total = 0
-  var last = -1        // Index in UNIT_ORDER der zuletzt gelesenen Einheit
+  var last = -1 // Index in UNIT_ORDER der zuletzt gelesenen Einheit
   var pos = 0
   while ((m = re.exec(spec)) !== null) {
     if (m.index !== pos) return null
@@ -86,13 +91,17 @@ function formatCountdown(seconds) {
   var h = Math.floor(s / 3600)
   var m = Math.floor((s % 3600) / 60)
   var r = s % 60
-  var pad = function (n) { return n < 10 ? "0" + n : String(n) }
+  var pad = function (n) {
+    return n < 10 ? "0" + n : String(n)
+  }
   return h > 0 ? h + ":" + pad(m) + ":" + pad(r) : m + ":" + pad(r)
 }
 
 function clockTime(epochSeconds) {
   var d = new Date(Number(epochSeconds) * 1000)
-  var pad = function (n) { return n < 10 ? "0" + n : String(n) }
+  var pad = function (n) {
+    return n < 10 ? "0" + n : String(n)
+  }
   return d.getHours() + ":" + pad(d.getMinutes())
 }
 
@@ -100,19 +109,23 @@ function clockTime(epochSeconds) {
 function preview(text, now, bareUnit) {
   if (!String(text || "").trim()) return { ok: false, text: "" }
   var seconds = parseDuration(text, now, bareUnit)
-  if (seconds === null) return { ok: false, text: "Unbekanntes Format – z. B. 25, 3h30m4s oder 14:30" }
-  var nowMs = now instanceof Date ? now.getTime() : (now === undefined || now === null ? Date.now() : now)
+  if (seconds === null)
+    return { ok: false, text: "Unbekanntes Format – z. B. 25, 3h30m4s oder 14:30" }
+  var nowMs =
+    now instanceof Date ? now.getTime() : now === undefined || now === null ? Date.now() : now
   return {
     ok: true,
     seconds: seconds,
-    text: describeDuration(seconds) + " · um " + clockTime(nowMs / 1000 + seconds)
+    text: describeDuration(seconds) + " · um " + clockTime(nowMs / 1000 + seconds),
   }
 }
 
 // Vorgabe-Kacheln aus der Einstellung: "5m, 10m, 25, 1h30m".
 // Getrennt wird an Komma oder Semikolon (Leerzeichen gehören zu "1h 30m").
 function presets(text, bareUnit) {
-  var raw = String(text === undefined || text === null || String(text).trim() === "" ? DEFAULT_PRESETS : text)
+  var raw = String(
+    text === undefined || text === null || String(text).trim() === "" ? DEFAULT_PRESETS : text
+  )
   var out = []
   var seen = {}
   var parts = raw.split(/[,;]/)
@@ -143,8 +156,13 @@ function parseShowJson(text) {
   try {
     var data = JSON.parse(String(text || ""))
     if (!data || !Array.isArray(data.reminders)) return null
-    return data.reminders.filter(function (r) { return r && r.unit && Number(r.at) > 0 })
-      .sort(function (a, b) { return a.at - b.at })
+    return data.reminders
+      .filter(function (r) {
+        return r && r.unit && Number(r.at) > 0
+      })
+      .sort(function (a, b) {
+        return a.at - b.at
+      })
   } catch (e) {
     return null
   }
@@ -168,7 +186,7 @@ function barState(list, nowSeconds, showCountdown) {
   var next = nextReminder(list, nowSeconds)
   return {
     active: next !== null,
-    text: next !== null && showCountdown ? formatCountdown(next.at - nowSeconds) : ""
+    text: next !== null && showCountdown ? formatCountdown(next.at - nowSeconds) : "",
   }
 }
 
@@ -176,7 +194,7 @@ function barState(list, nowSeconds, showCountdown) {
 function stepIndex(index, delta, count) {
   if (!(count > 0)) return -1
   if (index < 0) return delta > 0 ? 0 : count - 1
-  return ((index + delta) % count + count) % count
+  return (((index + delta) % count) + count) % count
 }
 
 if (typeof module !== "undefined") {
@@ -194,6 +212,6 @@ if (typeof module !== "undefined") {
     nextReminder: nextReminder,
     title: title,
     barState: barState,
-    stepIndex: stepIndex
+    stepIndex: stepIndex,
   }
 }

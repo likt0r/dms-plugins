@@ -12,7 +12,7 @@ function ev(o) {
     title: o.title || "Termin",
     allDay: o.allDay === true,
     start: new Date(y, m - 1, d, o.fromH ?? 0, o.fromM ?? 0),
-    end: new Date(y, m - 1, d, o.toH ?? ((o.fromH ?? 0) + 1), o.toM ?? 0),
+    end: new Date(y, m - 1, d, o.toH ?? (o.fromH ?? 0) + 1, o.toM ?? 0),
     color: o.color || "#1badf8",
     calendar: o.calendar || "Correctiv",
     location: o.location || "",
@@ -22,7 +22,12 @@ function ev(o) {
 }
 
 test("das Monatsraster hat immer sechs Reihen zu sieben Tagen", () => {
-  for (const [y, m] of [[2026, 0], [2026, 1], [2026, 9], [2024, 1]]) {
+  for (const [y, m] of [
+    [2026, 0],
+    [2026, 1],
+    [2026, 9],
+    [2024, 1],
+  ]) {
     const weeks = Model.monthGrid(y, m, 1, "")
     assert.equal(weeks.length, 6, `${y}-${m + 1}`)
     for (const w of weeks) assert.equal(w.days.length, 7)
@@ -36,14 +41,14 @@ test("das Raster beginnt am eingestellten Wochentag", () => {
 
 test("heute wird genau einmal markiert", () => {
   const weeks = Model.monthGrid(2026, 9, 1, "2026-10-08")
-  const marked = weeks.flatMap(w => w.days).filter(d => d.today)
+  const marked = weeks.flatMap((w) => w.days).filter((d) => d.today)
   assert.equal(marked.length, 1)
   assert.equal(marked[0].day, 8)
 })
 
 test("ISO-Wochen: der Jahreswechsel gehoert zur Woche seines Donnerstags", () => {
   assert.equal(Model.isoWeek(2026, 0, 1), 1)
-  assert.equal(Model.isoWeek(2024, 11, 30), 1)   // Montag der KW1/2025
+  assert.equal(Model.isoWeek(2024, 11, 30), 1) // Montag der KW1/2025
   assert.equal(Model.isoWeek(2026, 9, 8), 41)
   assert.equal(Model.isoWeekLiteral(2026, 0, 5), "02")
 })
@@ -100,22 +105,34 @@ test("die Jetzt-Linie steht vor dem ersten noch kommenden Termin", () => {
 })
 
 test("ganztaegige Termine stehen oben, der Rest nach Uhrzeit", () => {
-  const list = [ev({ fromH: 16, title: "spaet" }), ev({ allDay: true, title: "ganz" }), ev({ fromH: 9, title: "frueh" })]
+  const list = [
+    ev({ fromH: 16, title: "spaet" }),
+    ev({ allDay: true, title: "ganz" }),
+    ev({ fromH: 9, title: "frueh" }),
+  ]
   const out = Model.visibleForDay(list, "2026-10-08", {})
-  assert.deepEqual(out.map(e => e.title), ["ganz", "frueh", "spaet"])
+  assert.deepEqual(
+    out.map((e) => e.title),
+    ["ganz", "frueh", "spaet"]
+  )
 })
 
 test("hidePast wirft nur Vergangenes weg", () => {
   const now = new Date(2026, 9, 8, 14, 30)
   const list = [ev({ fromH: 9, title: "vorbei" }), ev({ fromH: 16, title: "kommt" })]
   const out = Model.visibleForDay(list, "2026-10-08", { hidePast: true, now })
-  assert.deepEqual(out.map(e => e.title), ["kommt"])
+  assert.deepEqual(
+    out.map((e) => e.title),
+    ["kommt"]
+  )
 })
 
 test("ein Punkt je Kalenderfarbe, hoechstens drei, danach der Mehr-Marker", () => {
   const vier = [
-    ev({ color: "#111" }), ev({ color: "#222" }),
-    ev({ color: "#333" }), ev({ color: "#444" }),
+    ev({ color: "#111" }),
+    ev({ color: "#222" }),
+    ev({ color: "#333" }),
+    ev({ color: "#444" }),
   ]
   assert.deepEqual(Model.dotColors(vier), ["#111", "#222", "#333"])
   assert.equal(Model.hasMoreThanDots(vier), true)
@@ -166,7 +183,11 @@ test("Teilnehmer: Name vor Mailadresse, Status als Icon", () => {
   assert.equal(Model.attendeeIcon("ACCEPTED"), "check_circle")
   assert.equal(Model.attendeeIcon("declined"), "cancel")
   assert.equal(Model.attendeeIcon(""), "radio_button_unchecked")
-  const s = Model.attendeeSummary([{ status: "accepted" }, { status: "declined" }, { status: "accepted" }])
+  const s = Model.attendeeSummary([
+    { status: "accepted" },
+    { status: "declined" },
+    { status: "accepted" },
+  ])
   assert.deepEqual(s, { total: 3, accepted: 2 })
 })
 
@@ -199,18 +220,36 @@ test("die Uhrzeit respektiert das 12-Stunden-Format", () => {
 
 test("Konferenz-Links: dcal kennt BigBlueButton nicht, das Model schon", () => {
   // dcal fuellt meetingUrl -> der gewinnt.
-  assert.equal(Model.meetingUrlFor({ meetingUrl: "https://zoom.us/j/1", location: "egal" }),
-    "https://zoom.us/j/1")
+  assert.equal(
+    Model.meetingUrlFor({ meetingUrl: "https://zoom.us/j/1", location: "egal" }),
+    "https://zoom.us/j/1"
+  )
   // Leer, aber der Ort ist ein BBB-Raum: genau der Fall bei Correctiv.
-  assert.equal(Model.meetingUrlFor({ meetingUrl: "", location: "https://bbb.correctiv.org/rooms/cr5-91d/join" }),
-    "https://bbb.correctiv.org/rooms/cr5-91d/join")
+  assert.equal(
+    Model.meetingUrlFor({
+      meetingUrl: "",
+      location: "https://bbb.correctiv.org/rooms/cr5-91d/join",
+    }),
+    "https://bbb.correctiv.org/rooms/cr5-91d/join"
+  )
   // Im Einladungstext versteckt, mit Satzzeichen dahinter.
-  assert.equal(Model.meetingUrlFor({ meetingUrl: "", location: "",
-    description: "Wir treffen uns hier: https://meet.jit.si/raum-x. Bis dann!" }),
-    "https://meet.jit.si/raum-x")
+  assert.equal(
+    Model.meetingUrlFor({
+      meetingUrl: "",
+      location: "",
+      description: "Wir treffen uns hier: https://meet.jit.si/raum-x. Bis dann!",
+    }),
+    "https://meet.jit.si/raum-x"
+  )
   // Ein gewoehnlicher Link ist keine Konferenz.
-  assert.equal(Model.meetingUrlFor({ meetingUrl: "", location: "",
-    description: "Agenda unter https://docs.google.com/document/d/abc/edit" }), "")
+  assert.equal(
+    Model.meetingUrlFor({
+      meetingUrl: "",
+      location: "",
+      description: "Agenda unter https://docs.google.com/document/d/abc/edit",
+    }),
+    ""
+  )
   assert.equal(Model.meetingUrlFor({ location: "Huddly Huddle" }), "")
   assert.equal(Model.meetingUrlFor(null), "")
 })
@@ -233,7 +272,7 @@ test("der Ort verschwindet, wenn er nur der Konferenz-Link ist", () => {
 test("Jahresfortschritt: Anfang 0 Prozent, Ende 100", () => {
   assert.equal(Model.yearProgressPercent(2026, 0, 1), 0)
   assert.equal(Model.yearProgressPercent(2026, 11, 31), 100)
-  assert.equal(Model.daysInYear(2024), 366)   // Schaltjahr
+  assert.equal(Model.daysInYear(2024), 366) // Schaltjahr
   assert.equal(Model.daysInYear(2026), 365)
   assert.equal(Model.yearProgressPercent(2026, 9, 8), 77)
 })
@@ -243,9 +282,13 @@ test("Jahresfortschritt: Anfang 0 Prozent, Ende 100", () => {
 
 function konto(o) {
   return {
-    id: o.id, displayName: o.name || o.id, kind: o.kind || "caldav",
-    needsReauth: o.needsReauth === true, authError: o.authError || "",
-    keyringLocked: o.keyringLocked === true, notice: o.notice || "",
+    id: o.id,
+    displayName: o.name || o.id,
+    kind: o.kind || "caldav",
+    needsReauth: o.needsReauth === true,
+    authError: o.authError || "",
+    keyringLocked: o.keyringLocked === true,
+    notice: o.notice || "",
   }
 }
 function kal(accountId, updatedAt, o = {}) {
@@ -255,8 +298,10 @@ const JETZT = Date.parse("2026-11-25T14:00:00+01:00")
 const STUNDE = 3600000
 
 test("Zeitstempel mit Nanosekunden werden gelesen", () => {
-  assert.equal(Model.parseTime("2026-11-25T14:41:26.844819862+01:00"),
-    Date.parse("2026-11-25T14:41:26.844+01:00"))
+  assert.equal(
+    Model.parseTime("2026-11-25T14:41:26.844819862+01:00"),
+    Date.parse("2026-11-25T14:41:26.844+01:00")
+  )
   assert.equal(Model.parseTime("2026-11-25T13:41:26Z"), Date.parse("2026-11-25T13:41:26Z"))
   assert.equal(Model.parseTime(""), null)
   assert.equal(Model.parseTime("Quatsch"), null)
@@ -273,7 +318,12 @@ test("der letzte Sync eines Kontos ist das juengste updatedAt seiner Kalender, a
 })
 
 test("ein frisch synchronisiertes Konto hat kein Problem", () => {
-  const p = Model.syncProblems([konto({ id: "a" })], [kal("a", "2026-11-25T13:30:00+01:00")], JETZT, 2 * STUNDE)
+  const p = Model.syncProblems(
+    [konto({ id: "a" })],
+    [kal("a", "2026-11-25T13:30:00+01:00")],
+    JETZT,
+    2 * STUNDE
+  )
   assert.deepEqual(p, [])
 })
 
@@ -281,7 +331,9 @@ test("ein Konto, das laenger als die Grenze nicht synchronisiert hat, ist veralt
   const p = Model.syncProblems(
     [konto({ id: "c", name: "correctiv" }), konto({ id: "p", name: "Privat" })],
     [kal("c", "2026-10-10T21:08:02+02:00"), kal("p", "2026-11-25T13:55:00+01:00")],
-    JETZT, 2 * STUNDE)
+    JETZT,
+    2 * STUNDE
+  )
   assert.equal(p.length, 1)
   assert.equal(p[0].accountId, "c")
   assert.equal(p[0].name, "correctiv")
@@ -290,7 +342,12 @@ test("ein Konto, das laenger als die Grenze nicht synchronisiert hat, ist veralt
 })
 
 test("genau an der Grenze ist noch nichts veraltet", () => {
-  const p = Model.syncProblems([konto({ id: "a" })], [kal("a", new Date(JETZT - 2 * STUNDE).toISOString())], JETZT, 2 * STUNDE)
+  const p = Model.syncProblems(
+    [konto({ id: "a" })],
+    [kal("a", new Date(JETZT - 2 * STUNDE).toISOString())],
+    JETZT,
+    2 * STUNDE
+  )
   assert.deepEqual(p, [])
 })
 
@@ -298,21 +355,42 @@ test("abgelaufene Anmeldung und gesperrter Schluesselbund gehen vor veraltet", (
   const alt = "2026-10-10T21:08:02+02:00"
   const p = Model.syncProblems(
     [konto({ id: "g", needsReauth: true }), konto({ id: "k", keyringLocked: true })],
-    [kal("g", alt), kal("k", alt)], JETZT, 2 * STUNDE)
-  assert.deepEqual(p.map(x => [x.accountId, x.kind]), [["g", "reauth"], ["k", "keyring"]])
+    [kal("g", alt), kal("k", alt)],
+    JETZT,
+    2 * STUNDE
+  )
+  assert.deepEqual(
+    p.map((x) => [x.accountId, x.kind]),
+    [
+      ["g", "reauth"],
+      ["k", "keyring"],
+    ]
+  )
 })
 
 test("ein Sync-Hinweis von dcal zaehlt, wenn das Konto sonst frisch ist", () => {
   const p = Model.syncProblems(
-    [konto({ id: "a", notice: "items_skipped,calendar_sync_failed" }), konto({ id: "b", notice: "tasks_unavailable" })],
-    [kal("a", "2026-11-25T13:30:00+01:00"), kal("b", "2026-11-25T13:30:00+01:00")], JETZT, 2 * STUNDE)
-  assert.deepEqual(p.map(x => [x.accountId, x.kind]), [["a", "failed"]])
+    [
+      konto({ id: "a", notice: "items_skipped,calendar_sync_failed" }),
+      konto({ id: "b", notice: "tasks_unavailable" }),
+    ],
+    [kal("a", "2026-11-25T13:30:00+01:00"), kal("b", "2026-11-25T13:30:00+01:00")],
+    JETZT,
+    2 * STUNDE
+  )
+  assert.deepEqual(
+    p.map((x) => [x.accountId, x.kind]),
+    [["a", "failed"]]
+  )
 })
 
 test("lokale Konten und Konten ohne Kalender gelten nie als veraltet", () => {
   const p = Model.syncProblems(
     [konto({ id: "l", kind: "local" }), konto({ id: "leer" })],
-    [kal("l", "2026-01-01T00:00:00Z")], JETZT, 2 * STUNDE)
+    [kal("l", "2026-01-01T00:00:00Z")],
+    JETZT,
+    2 * STUNDE
+  )
   assert.deepEqual(p, [])
 })
 
@@ -322,13 +400,32 @@ test("kaputte Eingaben ergeben keine Probleme statt einer Ausnahme", () => {
 })
 
 test("die Problemzeile nennt Konto, Grund und den letzten guten Stand", () => {
-  const stale = { accountId: "c", name: "correctiv", kind: "stale", lastSync: Date.parse("2026-10-10T21:08:02+02:00") }
-  assert.equal(Model.syncProblemText(stale, JETZT), "correctiv: seit 45 Tagen nicht synchronisiert (zuletzt 10.10.)")
-  assert.equal(Model.syncProblemText({ ...stale, lastSync: JETZT - 3 * STUNDE }, JETZT),
-    "correctiv: seit 3 h nicht synchronisiert")
-  assert.equal(Model.syncProblemText({ name: "g", kind: "reauth" }, JETZT), "g: Anmeldung abgelaufen")
-  assert.equal(Model.syncProblemText({ name: "k", kind: "keyring" }, JETZT), "k: Schlüsselbund gesperrt")
-  assert.equal(Model.syncProblemText({ name: "a", kind: "failed" }, JETZT), "a: einzelne Kalender schlagen fehl")
+  const stale = {
+    accountId: "c",
+    name: "correctiv",
+    kind: "stale",
+    lastSync: Date.parse("2026-10-10T21:08:02+02:00"),
+  }
+  assert.equal(
+    Model.syncProblemText(stale, JETZT),
+    "correctiv: seit 45 Tagen nicht synchronisiert (zuletzt 10.10.)"
+  )
+  assert.equal(
+    Model.syncProblemText({ ...stale, lastSync: JETZT - 3 * STUNDE }, JETZT),
+    "correctiv: seit 3 h nicht synchronisiert"
+  )
+  assert.equal(
+    Model.syncProblemText({ name: "g", kind: "reauth" }, JETZT),
+    "g: Anmeldung abgelaufen"
+  )
+  assert.equal(
+    Model.syncProblemText({ name: "k", kind: "keyring" }, JETZT),
+    "k: Schlüsselbund gesperrt"
+  )
+  assert.equal(
+    Model.syncProblemText({ name: "a", kind: "failed" }, JETZT),
+    "a: einzelne Kalender schlagen fehl"
+  )
 })
 
 test("die Dauer wird grob genug gerundet, um sie auf einen Blick zu lesen", () => {

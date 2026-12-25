@@ -36,7 +36,16 @@ test("QML, IPC target and the helper's refresh call use the manifest id", () => 
 // DMS-eigene Widget-Ids gewinnen in der Bar, ein Plugin mit derselben Id
 // erschiene nie (siehe vpn/: "vpn" -> "vpnHub").
 test("the id is not one of DMS's built-in bar widgets", () => {
-  const builtin = ["clock", "battery", "vpn", "clipboard", "music", "weather", "systemTray", "notificationButton"]
+  const builtin = [
+    "clock",
+    "battery",
+    "vpn",
+    "clipboard",
+    "music",
+    "weather",
+    "systemTray",
+    "notificationButton",
+  ]
   assert.ok(!builtin.includes(manifest.id))
 })
 
@@ -108,31 +117,74 @@ test("a trailing bare number counts in the next smaller unit", () => {
 test("a clock time means the next such time, today or tomorrow", () => {
   assert.equal(Model.parseDuration("14:30", morning), (3 * 60 + 51) * 60)
   assert.equal(Model.parseDuration("14.30", morning), (3 * 60 + 51) * 60)
-  assert.equal(Model.parseDuration("9:05", morning), (22 * 60 + 26) * 60, "already past -> tomorrow")
+  assert.equal(
+    Model.parseDuration("9:05", morning),
+    (22 * 60 + 26) * 60,
+    "already past -> tomorrow"
+  )
   assert.equal(Model.parseDuration("10:39", morning), 24 * 3600, "exactly now -> tomorrow")
 })
 
 test("nonsense, zero, wrong order and impossible times are rejected", () => {
-  for (const bad of ["", "0", "0m", "-5", "1.5", "soon", "25:00", "12:60", "h30", "5x",
-    "4s30", "30m2h", "5m5m", "m5", "1h2h"]) {
+  for (const bad of [
+    "",
+    "0",
+    "0m",
+    "-5",
+    "1.5",
+    "soon",
+    "25:00",
+    "12:60",
+    "h30",
+    "5x",
+    "4s30",
+    "30m2h",
+    "5m5m",
+    "m5",
+    "1h2h",
+  ]) {
     assert.equal(Model.parseDuration(bad, morning), null, bad)
   }
 })
 
 // Skript und Model.js müssen dasselbe verstehen.
 test("bin/dms-reminder parses the same formats", () => {
-  const parse = (spec, unit) => execFileSync("bash", ["-c",
-    `source <(sed -n '/^parse_when()/,/^}/p' "$0"); parse_when "$1" "$2" || echo FAIL`, helper, spec, unit || "m"]).toString().trim()
-  for (const spec of ["25", "45s", "90m", "90min", "2h", "1h30", "1h 30m", "3h30m4s", "5m30", "1h4s"]) {
+  const parse = (spec, unit) =>
+    execFileSync("bash", [
+      "-c",
+      `source <(sed -n '/^parse_when()/,/^}/p' "$0"); parse_when "$1" "$2" || echo FAIL`,
+      helper,
+      spec,
+      unit || "m",
+    ])
+      .toString()
+      .trim()
+  for (const spec of [
+    "25",
+    "45s",
+    "90m",
+    "90min",
+    "2h",
+    "1h30",
+    "1h 30m",
+    "3h30m4s",
+    "5m30",
+    "1h4s",
+  ]) {
     assert.equal(Number(parse(spec)), Model.parseDuration(spec, new Date()), spec)
   }
   assert.equal(Number(parse("2", "h")), 7200)
   assert.equal(Number(parse("90", "s")), 90)
-  for (const bad of ["soon", "25:00", "1.5", "4s30", "30m2h", "0"]) assert.equal(parse(bad), "FAIL", bad)
+  for (const bad of ["soon", "25:00", "1.5", "4s30", "30m2h", "0"])
+    assert.equal(parse(bad), "FAIL", bad)
 })
 
 test("the HUD preview says how long and when, or what is wrong", () => {
-  assert.deepEqual(Model.preview("25", morning), { ok: true, seconds: 1500, text: "25 min · um 11:04" })
+  assert.deepEqual(Model.preview("25", morning), {
+    ok: true,
+    seconds: 1500,
+    text: "25 min · um 11:04",
+  })
   assert.equal(Model.preview("3h30m4s", morning).text, "3 h 30 min 4 s · um 14:09")
   assert.equal(Model.preview("", morning).ok, false)
   assert.equal(Model.preview("", morning).text, "")
@@ -140,11 +192,23 @@ test("the HUD preview says how long and when, or what is wrong", () => {
 })
 
 test("presets come from the settings field", () => {
-  assert.deepEqual(Model.presets("", "m").map(p => p.label), ["5m", "10m", "15m", "25m", "45m", "1h"])
-  assert.deepEqual(Model.presets("5m, 1h 30m; 90", "s").map(p => [p.label, p.seconds]),
-    [["5m", 300], ["1h 30m", 5400], ["90", 90]])
-  assert.deepEqual(Model.presets("10m, 600s, quatsch, 14:30", "m").map(p => p.label), ["10m"],
-    "duplicates, nonsense and clock times are dropped")
+  assert.deepEqual(
+    Model.presets("", "m").map((p) => p.label),
+    ["5m", "10m", "15m", "25m", "45m", "1h"]
+  )
+  assert.deepEqual(
+    Model.presets("5m, 1h 30m; 90", "s").map((p) => [p.label, p.seconds]),
+    [
+      ["5m", 300],
+      ["1h 30m", 5400],
+      ["90", 90],
+    ]
+  )
+  assert.deepEqual(
+    Model.presets("10m, 600s, quatsch, 14:30", "m").map((p) => p.label),
+    ["10m"],
+    "duplicates, nonsense and clock times are dropped"
+  )
 })
 
 test("arrow keys cycle through the presets", () => {
@@ -171,20 +235,31 @@ test("durations and countdowns read naturally", () => {
 
 test("the widget passes seconds, sound flag and the optional note", () => {
   assert.deepEqual(Model.reminderArgs(900, "Tee"), ["--seconds", "900", "Tee"])
-  assert.deepEqual(Model.reminderArgs(900, "  "), ["--seconds", "900"], "no note: a timer without a name")
+  assert.deepEqual(
+    Model.reminderArgs(900, "  "),
+    ["--seconds", "900"],
+    "no note: a timer without a name"
+  )
   assert.deepEqual(Model.reminderArgs(60, "x", true), ["--silent", "--seconds", "60", "x"])
   assert.deepEqual(Model.reminderArgs(0, "x"), [])
 })
 
 // Form wie von `dms-reminder show --json`.
-const shown = JSON.stringify({ now: 1000, count: 2, reminders: [
-  { unit: "dms-reminder-2", message: "", at: 2000, atTime: "10:50" },
-  { unit: "dms-reminder-1", message: "Tee", at: 1500, atTime: "10:40" },
-] })
+const shown = JSON.stringify({
+  now: 1000,
+  count: 2,
+  reminders: [
+    { unit: "dms-reminder-2", message: "", at: 2000, atTime: "10:50" },
+    { unit: "dms-reminder-1", message: "Tee", at: 1500, atTime: "10:40" },
+  ],
+})
 
 test("the list is read sorted and never throws", () => {
   const list = Model.parseShowJson(shown)
-  assert.deepEqual(list.map(r => r.unit), ["dms-reminder-1", "dms-reminder-2"])
+  assert.deepEqual(
+    list.map((r) => r.unit),
+    ["dms-reminder-1", "dms-reminder-2"]
+  )
   assert.equal(Model.parseShowJson(""), null)
   assert.equal(Model.parseShowJson("Traceback"), null)
   assert.deepEqual(Model.parseShowJson('{"reminders":[{"unit":""},{"at":5}]}'), [])

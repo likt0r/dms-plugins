@@ -41,15 +41,15 @@ verweigert sich die CLI, und das Widget meldet das als Benachrichtigung.
 
 ## Bedienung
 
-| Aktion | Wirkung |
-|---|---|
-| Linksklick aufs Icon | Popout |
-| Rechtsklick | VPN-Panel von DMS (Profile importieren, Details) |
+| Aktion                 | Wirkung                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| Linksklick aufs Icon   | Popout                                                          |
+| Rechtsklick            | VPN-Panel von DMS (Profile importieren, Details)                |
 | großer Knopf im Popout | trennt die angezeigte Verbindung, sonst Proton zum Standardziel |
-| Schalter je Verbindung | an/aus |
-| Länder: Zeile | schnellster Server im Land (mit dem gewählten Filter) |
-| Länder: Pfeil | Städte aufklappen; Klick auf eine Stadt verbindet dorthin |
-| Stern | Ziel als Favorit merken (erscheint unter „Zuletzt & Favoriten“) |
+| Schalter je Verbindung | an/aus                                                          |
+| Länder: Zeile          | schnellster Server im Land (mit dem gewählten Filter)           |
+| Länder: Pfeil          | Städte aufklappen; Klick auf eine Stadt verbindet dorthin       |
+| Stern                  | Ziel als Favorit merken (erscheint unter „Zuletzt & Favoriten“) |
 
 Das Icon zeigt den Zustand: ein gefülltes Schild (`shield_lock`) in der
 Primärfarbe, sobald Proton VPN verbunden ist, `vpn_lock` für jede andere
@@ -94,13 +94,13 @@ Nicht `connect`/`disconnect`: Diese Namen hat jedes QObject schon, und ein
 
 Einstellungen → Plugins → VPN Hub:
 
-| Einstellung | Schlüssel | Bedeutung |
-|---|---|---|
-| Proton VPN einbinden | `protonEnabled` | Reiter „Länder“, Proton-Zeile, Zuletzt/Favoriten |
-| Standardziel | `protonTarget` | leer = schnellster Server, `DE`, `DE#12` oder eine Stadt |
-| Kill Switch | – (Proton-CLI) | `protonvpn config set kill-switch off\|standard` |
-| Verbindung in der Bar nennen | `showLabel` | Text neben dem Icon (bei Proton das Land) |
-| je NM-Profil: im Popout zeigen, Anzeigename, eigener Befehl | `connections` | Objekt, Schlüssel = Profilname |
+| Einstellung                                                 | Schlüssel       | Bedeutung                                                |
+| ----------------------------------------------------------- | --------------- | -------------------------------------------------------- |
+| Proton VPN einbinden                                        | `protonEnabled` | Reiter „Länder“, Proton-Zeile, Zuletzt/Favoriten         |
+| Standardziel                                                | `protonTarget`  | leer = schnellster Server, `DE`, `DE#12` oder eine Stadt |
+| Kill Switch                                                 | – (Proton-CLI)  | `protonvpn config set kill-switch off\|standard`         |
+| Verbindung in der Bar nennen                                | `showLabel`     | Text neben dem Icon (bei Proton das Land)                |
+| je NM-Profil: im Popout zeigen, Anzeigename, eigener Befehl | `connections`   | Objekt, Schlüssel = Profilname                           |
 
 Verbindungen werden nicht im Widget angelegt. Das Popout zeigt jedes
 VPN-Profil, das NetworkManager kennt; neue importiert man über das DMS-Panel
@@ -116,11 +116,11 @@ oder getrennt wird. Absoluter Pfad, denn er läuft ohne Shell.
 Gedacht für alles, was NetworkManager nicht weiß. Beispiel WireGuard ins
 eigene Heimnetz:
 
-* **Zuhause ist der Tunnel sinnlos.** Der Endpoint ist die öffentliche Adresse
+- **Zuhause ist der Tunnel sinnlos.** Der Endpoint ist die öffentliche Adresse
   des eigenen Anschlusses, und die meisten Router leiten sie von innen nicht
   zurück (kein NAT-Loopback). Der Verbindungsversuch scheitert dann ohne
   Fehlermeldung.
-* **Ein bestehendes Interface ist kein bestehender Tunnel.** NetworkManager
+- **Ein bestehendes Interface ist kein bestehender Tunnel.** NetworkManager
   meldet „aktiviert“, sobald das Interface steht. Ob je ein Handshake zustande
   kam, steht erst in `rx_bytes`.
 
