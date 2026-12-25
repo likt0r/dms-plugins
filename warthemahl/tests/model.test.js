@@ -6,11 +6,36 @@ const Model = require("../Model.js")
 
 const menu = {
   days: [
-    { weekday: "Montag", date: "2026-08-24", dateLabel: "24. Aug", dishes: ["Boulette, Pfefferrahmsoße", "Gebackener Hirtenkäse"] },
-    { weekday: "Dienstag", date: "2026-08-25", dateLabel: "25. Aug", dishes: ["Schnitzel (Hähnchen)", "Spinat-Kichererbsen-Curry"] },
-    { weekday: "Mittwoch", date: "2026-08-26", dateLabel: "26. Aug", dishes: ["Gulasch (Rind)", "Blumenkohl-Schawarma"] },
-    { weekday: "Donnerstag", date: "2026-08-27", dateLabel: "27. Aug", dishes: ["Moussaka", "Brokkoli-Parmesan-Nuggets"] },
-    { weekday: "Freitag", date: "2026-08-28", dateLabel: "28. Aug", dishes: ["Fisch der Woche, Grüne Soße", "Parmesan-Zucchini"] },
+    {
+      weekday: "Montag",
+      date: "2026-08-24",
+      dateLabel: "24. Aug",
+      dishes: ["Boulette, Pfefferrahmsoße", "Gebackener Hirtenkäse"],
+    },
+    {
+      weekday: "Dienstag",
+      date: "2026-08-25",
+      dateLabel: "25. Aug",
+      dishes: ["Schnitzel (Hähnchen)", "Spinat-Kichererbsen-Curry"],
+    },
+    {
+      weekday: "Mittwoch",
+      date: "2026-08-26",
+      dateLabel: "26. Aug",
+      dishes: ["Gulasch (Rind)", "Blumenkohl-Schawarma"],
+    },
+    {
+      weekday: "Donnerstag",
+      date: "2026-08-27",
+      dateLabel: "27. Aug",
+      dishes: ["Moussaka", "Brokkoli-Parmesan-Nuggets"],
+    },
+    {
+      weekday: "Freitag",
+      date: "2026-08-28",
+      dateLabel: "28. Aug",
+      dishes: ["Fisch der Woche, Grüne Soße", "Parmesan-Zucchini"],
+    },
   ],
   pdfUrl: "https://warthemahl.de/x.pdf",
   weekLabel: "24.–28. Aug 2026",
@@ -44,7 +69,10 @@ test("dish icons follow the site's line order, with fish called out", () => {
 
 test("the week note explains every way the published card can miss today", () => {
   assert.equal(Model.weekNote(menu, new Date(2026, 7, 26, 12, 0)), "")
-  assert.equal(Model.weekNote(menu, new Date(2026, 7, 29, 12, 0)), "Wochenende · neue Karte ab Montag")
+  assert.equal(
+    Model.weekNote(menu, new Date(2026, 7, 29, 12, 0)),
+    "Wochenende · neue Karte ab Montag"
+  )
   assert.match(Model.weekNote(menu, new Date(2026, 8, 3, 12, 0)), /Nicht mehr aktuell/)
   assert.equal(Model.weekNote(menu, new Date(2026, 7, 21, 12, 0)), "Karte der kommenden Woche")
 })
@@ -80,7 +108,10 @@ test("the widget wires the helper and the cache-respecting refresh", () => {
   // Right-click and the refresh button must force a real fetch, not a cache read.
   assert.match(qml, /root\.refresh\(true\)/)
   // A failed helper must not blank out a menu that is already on screen.
-  assert.match(qml, /function failWith\(message\) \{\s*\n\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*if \(root\.hasDays\) return/)
+  assert.match(
+    qml,
+    /function failWith\(message\) \{\s*\n\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*if \(root\.hasDays\) return/
+  )
 })
 
 // CI has no DMS to load the plugin with, so the checks that decide whether a
@@ -102,7 +133,10 @@ test("the manifest satisfies what DMS demands of a plugin", () => {
   }
 
   // A settings UI without settings_write renders as an error box.
-  assert.ok(manifest.permissions.includes("settings_write"), "settings need the settings_write permission")
+  assert.ok(
+    manifest.permissions.includes("settings_write"),
+    "settings need the settings_write permission"
+  )
 
   // Every pluginData key the widget reads must exist as a settingKey in
   // Settings.qml (or be written by the widget itself), or it is dead weight
@@ -112,9 +146,16 @@ test("the manifest satisfies what DMS demands of a plugin", () => {
   const read = [...widget.matchAll(/pluginData\?\.(\w+)/g)].map((m) => m[1])
   const declared = [...settings.matchAll(/settingKey: "(\w+)"/g)].map((m) => m[1])
   for (const key of new Set(read)) {
-    assert.ok(declared.includes(key), `widget reads pluginData.${key} but Settings.qml never declares it`)
+    assert.ok(
+      declared.includes(key),
+      `widget reads pluginData.${key} but Settings.qml never declares it`
+    )
   }
-  assert.equal(settings.match(/pluginId: "(\w+)"/)[1], manifest.id, "PluginSettings.pluginId must match the manifest id")
+  assert.equal(
+    settings.match(/pluginId: "(\w+)"/)[1],
+    manifest.id,
+    "PluginSettings.pluginId must match the manifest id"
+  )
 })
 
 test("the helper the panel shells out to is present and executable", () => {
@@ -150,7 +191,10 @@ test("the bar tooltip follows the filter instead of contradicting the open panel
   assert.doesNotMatch(Model.tooltipText(menu, monday, true), /Boulette/)
   assert.match(Model.tooltipText(menu, monday, true), /Hirtenkäse/)
 
-  const meatOnly = { ...menu, days: [{ weekday: "Montag", date: "2026-08-24", dishes: ["Gulasch"] }] }
+  const meatOnly = {
+    ...menu,
+    days: [{ weekday: "Montag", date: "2026-08-24", dishes: ["Gulasch"] }],
+  }
   assert.match(Model.tooltipText(meatOnly, monday, true), /keine vegetarische Option/)
 })
 
@@ -158,6 +202,9 @@ test("the bar line follows the vegetarian filter instead of advertising the meat
   const qml = fs.readFileSync(path.join(__dirname, "..", "WarthemahlWidget.qml"), "utf8")
   // The widget must build its bar text from visibleDishes (filter-aware),
   // not from Model.barLabel, which always takes line 1.
-  assert.match(qml, /barText[\s\S]*?Model\.visibleDishes\(root\.menu\.days\[root\.todayIndex\], root\.vegetarianOnly\)/)
+  assert.match(
+    qml,
+    /barText[\s\S]*?Model\.visibleDishes\(root\.menu\.days\[root\.todayIndex\], root\.vegetarianOnly\)/
+  )
   assert.doesNotMatch(qml, /Model\.barLabel\(/)
 })

@@ -3,10 +3,10 @@
 Zeigt den Verbrauch der KI-Abos als konzentrische Ringe in der Bar, ein
 Ringstapel je Anbieter. Außen steht das längste Limit, innen das kürzeste:
 
-| Anbieter | Ringe (außen → innen) | Nur im Popout |
-|---|---|---|
-| Claude (Anthropic) | Woche, 5 Stunden | Wochenlimits einzelner Modelle (z. B. „Woche · Fable“), Zusatz-Guthaben |
-| opencode Go | Monat, Woche, 5 Stunden | – |
+| Anbieter           | Ringe (außen → innen)   | Nur im Popout                                                           |
+| ------------------ | ----------------------- | ----------------------------------------------------------------------- |
+| Claude (Anthropic) | Woche, 5 Stunden        | Wochenlimits einzelner Modelle (z. B. „Woche · Fable“), Zusatz-Guthaben |
+| opencode Go        | Monat, Woche, 5 Stunden | –                                                                       |
 
 Jeder Ring hat eine eigene Farbe (Einstellungen, Standard: Theme-Farbe des
 Anbieters). Dieselbe Farbe hat der Balken im Popout. Ab 75 % wird ein Ring

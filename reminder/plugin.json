@@ -1,26 +1,15 @@
 {
-    "id": "reminder",
-    "name": "Timer",
-    "description": "Timer mit optionaler Notiz: Icon in der Toggle-Leiste (schalter), Popout mit laufenden Timern, Stellen per HUD (Zeit wie 25 oder 3h30m4s, dann Notiz). systemd-User-Timer, faellig eine stehenbleibende Meldung mit Ton. Nachbau von Omarchys Reminders",
-    "version": "2.0.0",
-    "author": "Benjamin Werner",
-    "type": "widget",
-    "capabilities": [
-        "reminder",
-        "timer"
-    ],
-    "component": "./ReminderWidget.qml",
-    "settings": "./Settings.qml",
-    "icon": "alarm",
-    "requires_dms": ">=1.6.0",
-    "dependencies": [
-        "systemd-run",
-        "notify-send",
-        "jq"
-    ],
-    "permissions": [
-        "settings_read",
-        "settings_write",
-        "process"
-    ]
+  "id": "reminder",
+  "name": "Timer",
+  "description": "Timer mit optionaler Notiz: Icon in der Toggle-Leiste (schalter), Popout mit laufenden Timern, Stellen per HUD (Zeit wie 25 oder 3h30m4s, dann Notiz). systemd-User-Timer, faellig eine stehenbleibende Meldung mit Ton. Nachbau von Omarchys Reminders",
+  "version": "2.0.0",
+  "author": "Benjamin Werner",
+  "type": "widget",
+  "capabilities": ["reminder", "timer"],
+  "component": "./ReminderWidget.qml",
+  "settings": "./Settings.qml",
+  "icon": "alarm",
+  "requires_dms": ">=1.6.0",
+  "dependencies": ["systemd-run", "notify-send", "jq"],
+  "permissions": ["settings_read", "settings_write", "process"]
 }

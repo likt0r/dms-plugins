@@ -46,7 +46,7 @@ var ANTHROPIC_PLANS = {
   max: "Max",
   team: "Team",
   enterprise: "Enterprise",
-  free: "Free"
+  free: "Free",
 }
 
 // "team" + "default_claude_max_5x" -> "Team · Max 5x"
@@ -64,9 +64,19 @@ function anthropicPlan(account) {
 function scopeName(scope) {
   if (!scope) return ""
   var parts = []
-  if (scope.model && (scope.model.display_name || scope.model.id)) parts.push(scope.model.display_name || scope.model.id)
-  if (scope.surface) parts.push(typeof scope.surface === "string" ? scope.surface : (scope.surface.display_name || scope.surface.id || ""))
-  return parts.filter(function (p) { return p }).join(" · ")
+  if (scope.model && (scope.model.display_name || scope.model.id))
+    parts.push(scope.model.display_name || scope.model.id)
+  if (scope.surface)
+    parts.push(
+      typeof scope.surface === "string"
+        ? scope.surface
+        : scope.surface.display_name || scope.surface.id || ""
+    )
+  return parts
+    .filter(function (p) {
+      return p
+    })
+    .join(" · ")
 }
 
 // Neuere Antworten haben ein Feld "limits" mit allen Limits in einer Liste;
@@ -86,12 +96,12 @@ function anthropicLimits(usage) {
       out.push({
         key: (kind || "limit" + i) + (scope ? ":" + scope : ""),
         slot: isSession ? "5h" : isWeekly ? "week" : "",
-        label: isSession ? "5 Stunden" : isWeekly ? "Woche" : (kind || "Limit"),
+        label: isSession ? "5 Stunden" : isWeekly ? "Woche" : kind || "Limit",
         detail: scope,
         windowSeconds: isSession ? 5 * HOUR : isWeekly ? WEEK : 0,
         percent: clampPercent(l.percent !== undefined ? l.percent : l.utilization),
         resetsAt: parseTime(l.resets_at),
-        ring: !scope && (isSession || isWeekly)
+        ring: !scope && (isSession || isWeekly),
       })
     })
     return out
@@ -100,7 +110,7 @@ function anthropicLimits(usage) {
     ["five_hour", "5 Stunden", "", 5 * HOUR, true, "5h"],
     ["seven_day", "Woche", "", WEEK, true, "week"],
     ["seven_day_opus", "Woche", "Opus", WEEK, false, "week"],
-    ["seven_day_sonnet", "Woche", "Sonnet", WEEK, false, "week"]
+    ["seven_day_sonnet", "Woche", "Sonnet", WEEK, false, "week"],
   ]
   legacy.forEach(function (row) {
     var w = u[row[0]]
@@ -113,7 +123,7 @@ function anthropicLimits(usage) {
       windowSeconds: row[3],
       percent: clampPercent(w.utilization),
       resetsAt: parseTime(w.resets_at),
-      ring: row[4]
+      ring: row[4],
     })
   })
   return out
@@ -129,7 +139,7 @@ function anthropicExtra(usage) {
     percent: clampPercent(e.utilization),
     used: used,
     limit: limit,
-    currency: e.currency || "USD"
+    currency: e.currency || "USD",
   }
 }
 
@@ -143,7 +153,7 @@ function fromAnthropic(raw) {
     errorKind: r.errorKind || "",
     fetchedAt: num(r.fetchedAt) || 0,
     limits: r.usage ? anthropicLimits(r.usage) : [],
-    extra: r.usage ? anthropicExtra(r.usage) : null
+    extra: r.usage ? anthropicExtra(r.usage) : null,
   }
   return p
 }
@@ -159,7 +169,7 @@ function fromAnthropic(raw) {
 var GO_WINDOWS = [
   ["rolling", "rollingUsage", "5 Stunden", 5 * HOUR, "5h"],
   ["weekly", "weeklyUsage", "Woche", WEEK, "week"],
-  ["monthly", "monthlyUsage", "Monat", MONTH, "month"]
+  ["monthly", "monthlyUsage", "Monat", MONTH, "month"],
 ]
 
 function goMeter(meter, fetchedAt) {
@@ -187,7 +197,7 @@ function opencodeGoLimits(usage, fetchedAt) {
       windowSeconds: w[3],
       percent: m.percent,
       resetsAt: m.resetsAt,
-      ring: true
+      ring: true,
     })
   })
   return out
@@ -204,7 +214,7 @@ function fromOpencodeGo(raw) {
     errorKind: r.errorKind || "",
     fetchedAt: fetchedAt,
     limits: r.usage ? opencodeGoLimits(r.usage, fetchedAt) : [],
-    extra: null
+    extra: null,
   }
 }
 
@@ -214,7 +224,15 @@ function normalize(raw) {
   var id = raw && raw.provider
   if (id === "anthropic") return fromAnthropic(raw)
   if (id === "opencode-go") return fromOpencodeGo(raw)
-  return { id: id || "", name: id || "?", plan: "", error: (raw && raw.error) || "Unbekannte Antwort", errorKind: (raw && raw.errorKind) || "parse", fetchedAt: 0, limits: [] }
+  return {
+    id: id || "",
+    name: id || "?",
+    plan: "",
+    error: (raw && raw.error) || "Unbekannte Antwort",
+    errorKind: (raw && raw.errorKind) || "parse",
+    fetchedAt: 0,
+    limits: [],
+  }
 }
 
 // Liegt der Reset schon hinter uns, ist das Fenster leer -- auch wenn die
@@ -227,16 +245,34 @@ function effectivePercent(limit, now) {
 
 // Einstellungs-Schlüssel der Ringfarbe: colorAnthropicWeek, colorOpencodeGo5h, ...
 function colorKey(providerId, slot) {
-  var camel = String(providerId || "").split(/[^a-zA-Z0-9]+/).filter(function (p) { return p })
-    .map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1) }).join("")
-  return "color" + camel + (slot === "5h" ? "5h" : slot ? slot.charAt(0).toUpperCase() + slot.slice(1) : "")
+  var camel = String(providerId || "")
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(function (p) {
+      return p
+    })
+    .map(function (p) {
+      return p.charAt(0).toUpperCase() + p.slice(1)
+    })
+    .join("")
+  return (
+    "color" +
+    camel +
+    (slot === "5h" ? "5h" : slot ? slot.charAt(0).toUpperCase() + slot.slice(1) : "")
+  )
 }
 
 // Die Ringe je Anbieter in fester Reihenfolge (außen -> innen), auch ohne
 // Daten -- für die Einstellungen.
 var SLOTS = {
-  "anthropic": [["week", "Woche"], ["5h", "5 Stunden"]],
-  "opencode-go": [["month", "Monat"], ["week", "Woche"], ["5h", "5 Stunden"]]
+  anthropic: [
+    ["week", "Woche"],
+    ["5h", "5 Stunden"],
+  ],
+  "opencode-go": [
+    ["month", "Monat"],
+    ["week", "Woche"],
+    ["5h", "5 Stunden"],
+  ],
 }
 
 function slotsOf(providerId) {
@@ -255,12 +291,24 @@ function severity(percent) {
 function rings(provider, now) {
   if (!provider || !provider.limits) return []
   return provider.limits
-    .map(function (l, i) { return { l: l, i: i } })
-    .filter(function (x) { return x.l.ring })
-    .sort(function (a, b) { return (b.l.windowSeconds - a.l.windowSeconds) || (a.i - b.i) })
+    .map(function (l, i) {
+      return { l: l, i: i }
+    })
+    .filter(function (x) {
+      return x.l.ring
+    })
+    .sort(function (a, b) {
+      return b.l.windowSeconds - a.l.windowSeconds || a.i - b.i
+    })
     .map(function (x) {
       var pct = effectivePercent(x.l, now)
-      return { key: x.l.key, slot: x.l.slot || "", label: x.l.label, percent: pct, severity: severity(pct) }
+      return {
+        key: x.l.key,
+        slot: x.l.slot || "",
+        label: x.l.label,
+        percent: pct,
+        severity: severity(pct),
+      }
     })
 }
 
@@ -268,7 +316,7 @@ function rings(provider, now) {
 // Zahl, die optional neben den Ringen steht.
 function peak(provider, now) {
   var best = null
-  ;(provider && provider.limits || []).forEach(function (l) {
+  ;((provider && provider.limits) || []).forEach(function (l) {
     var p = effectivePercent(l, now)
     if (p !== null && (best === null || p > best)) best = p
   })
@@ -300,7 +348,10 @@ function describeClock(resetsAt, now) {
   var t = new Date(resetsAt)
   var n = new Date(now)
   var clock = pad2(t.getHours()) + ":" + pad2(t.getMinutes())
-  var sameDay = t.getFullYear() === n.getFullYear() && t.getMonth() === n.getMonth() && t.getDate() === n.getDate()
+  var sameDay =
+    t.getFullYear() === n.getFullYear() &&
+    t.getMonth() === n.getMonth() &&
+    t.getDate() === n.getDate()
   if (sameDay) return clock
   if (resetsAt - now < 6 * DAY * 1000) return WEEKDAYS[t.getDay()] + " " + clock
   return t.getDate() + "." + (t.getMonth() + 1) + ". " + clock
@@ -353,7 +404,10 @@ function nextDelay(intervalSeconds, failures) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    HOUR: HOUR, DAY: DAY, WEEK: WEEK, MONTH: MONTH,
+    HOUR: HOUR,
+    DAY: DAY,
+    WEEK: WEEK,
+    MONTH: MONTH,
     anthropicPlan: anthropicPlan,
     anthropicLimits: anthropicLimits,
     fromAnthropic: fromAnthropic,
@@ -372,6 +426,6 @@ if (typeof module !== "undefined") {
     describeAge: describeAge,
     formatPercent: formatPercent,
     merge: merge,
-    nextDelay: nextDelay
+    nextDelay: nextDelay,
   }
 }
