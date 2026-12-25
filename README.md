@@ -41,6 +41,32 @@ platzieren.
 
 Offen: `wake`. Portiert: `warthemahl` (Pilot), `scribe`, `calendar`, `vpn`.
 
+## Entwicklung, CI und Releases
+
+Alle Prüfungen laufen lokal genauso wie in der CI (`.github/workflows/ci.yml`):
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+PATH="$PWD/.venv/bin:$PATH" scripts/ci.sh all   # oder: format | lint | syntax | test | build | smoke
+```
+
+- **Tests:** `node:test` je Plugin (`*/tests/*.test.js`) und übergreifend
+  (`tests/`), Python-`unittest` für scribe und warthemahl -- darunter das echte
+  `scribe`-CLI gegen einen lokalen Mock-Server, ganz ohne echte Schlüssel.
+- **Artefakt:** `scripts/build.sh` baut `dist/dms-plugins-<version>.tar.gz`
+  (alle Plugin-Verzeichnisse und `themes/`, ohne `tests/`/`tools/`) samt
+  `.sha256`, reproduzierbar je Commit.
+- **Smoke:** Die mit `@smoke` benannten Tests laufen auch gegen das entpackte
+  Tarball (`PLUGINS_ROOT=<verzeichnis>`, siehe `scripts/ci.sh smoke`).
+- **Releases:** Commits im Format [Conventional Commits](https://www.conventionalcommits.org/)
+  (`feat(miri): …`, `fix(vpn): …`). release-please pflegt daraus einen
+  Release-PR (Version in `version.txt`, `CHANGELOG.md`, Tags `vX.Y.Z`);
+  `auto-release.yml` merged ihn, sobald `main` grün ist und 15 Minuten Ruhe
+  herrscht, und `publish-release.yml` hängt Tarball und SHA256 ans GitHub-Release.
+  Die Versionen in den einzelnen `plugin.json` bleiben davon unberührt.
+- **Abhängigkeiten:** Renovate (`renovate.json`, Preset `likt0r/renovate-config`)
+  hält Actions und die exakt gepinnten Werkzeuge in `requirements-dev.txt` aktuell.
+
 ## Themes
 
 Unter `themes/` liegen DMS-Farbthemes (ein Verzeichnis pro Theme mit
