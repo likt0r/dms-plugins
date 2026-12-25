@@ -337,3 +337,13 @@ test("die Dauer wird grob genug gerundet, um sie auf einen Blick zu lesen", () =
   assert.equal(Model.ageLabel(47 * STUNDE), "47 h")
   assert.equal(Model.ageLabel(49 * STUNDE), "2 Tagen")
 })
+
+// Die Kalenderwoche im Raster und die Tagesschlüssel gehen durch pad2; aus
+// QML kommen dabei auch Zahlen als String.
+test("pad2 pads numbers and numeric strings to two digits", () => {
+  assert.equal(Model.pad2(5), "05")
+  assert.equal(Model.pad2(12), "12")
+  assert.equal(Model.pad2("7"), "07")
+  assert.equal(Model.pad2("05"), "05")
+  assert.equal(Model.dateKey(2026, "0", "05"), "2026-01-05")
+})
