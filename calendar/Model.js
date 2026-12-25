@@ -431,7 +431,7 @@ var MEETING_HOSTS = [
 var MEETING_HOST_PREFIXES = ["bbb.", "meet.", "bigbluebutton.", "jitsi.", "vc.", "conf."]
 
 function hostOf(url) {
-  var m = /^https?:\/\/([^\/\s:?#]+)/i.exec(String(url || ""))
+  var m = /^https?:\/\/([^/\s:?#]+)/i.exec(String(url || ""))
   return m ? m[1].toLowerCase() : ""
 }
 
