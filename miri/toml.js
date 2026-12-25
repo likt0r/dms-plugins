@@ -131,11 +131,14 @@ function outputIdentifier(value) {
     if (isMissing(value))
         return ""
     return String(value)
+        // control characters are exactly what is being removed here
+        // eslint-disable-next-line no-control-regex
         .replace(/[\x00-\x1f\x7f]/g, " ")
         .replace(/\s+/g, " ")
         .trim()
 }
 
+/* exported buildConfig -- called from MiriDaemon.qml as Toml.buildConfig() */
 function buildConfig(settings) {
     var s = settings || {}
     var sections = []
