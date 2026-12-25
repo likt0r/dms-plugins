@@ -39,6 +39,8 @@ jobs:
         run: scripts/ci.sh syntax
       - name: Lint workflows (actionlint)
         uses: raven-actions/actionlint@v2
+        with:
+          version: 1.7.12
 
   test:
     name: Unit and integration tests
