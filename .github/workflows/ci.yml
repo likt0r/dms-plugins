@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Never cancel on main: auto-release.yml waits for a finished run of HEAD.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Format, lint, syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned lint tools
+        run: pip install -r requirements-dev.txt
+      - name: Format (whitespace hygiene)
+        run: scripts/ci.sh format
+      - name: Lint (ruff, shellcheck, qmllint, yamllint)
+        run: scripts/ci.sh lint
+      - name: Syntax (JSON, YAML, sh/bash -n, Python, JavaScript)
+        run: scripts/ci.sh syntax
+      - name: Lint workflows (actionlint)
+        uses: raven-actions/actionlint@v2
+
+  test:
+    name: Unit and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Tests (node:test, unittest, mock servers)
+        run: scripts/ci.sh test
+
+  build:
+    name: Build release tarball
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: scripts/ci.sh build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dms-plugins-tarball
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  smoke:
+    name: Smoke tests against the tarball
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: dms-plugins-tarball
+          path: artifact/
+      - name: "@smoke against the unpacked artifact (PLUGINS_ROOT)"
+        run: scripts/ci.sh smoke artifact/dms-plugins-*.tar.gz
