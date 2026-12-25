@@ -29,13 +29,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Install pinned lint tools
-        run: pip install -r requirements-dev.txt
-      - name: Format (whitespace hygiene)
+          cache: npm
+      - name: Install pinned tools
+        run: |
+          npm ci
+          pip install -r requirements-dev.txt
+      - name: Format (Prettier, whitespace hygiene)
         run: scripts/ci.sh format
-      - name: Lint (ruff, shellcheck, qmllint, yamllint)
+      - name: Lint (ESLint, ruff, shellcheck, qmllint, yamllint)
         run: scripts/ci.sh lint
-      - name: Syntax (JSON, YAML, sh/bash -n, Python, JavaScript)
+      - name: Syntax (JSON, YAML, sh/bash -n, Python, JavaScript in node and in Qt's V4)
         run: scripts/ci.sh syntax
       - name: Lint workflows (actionlint)
         uses: raven-actions/actionlint@v2

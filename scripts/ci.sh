@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Every check CI runs, runnable the same way on a workstation.
 #
-#   scripts/ci.sh format          whitespace hygiene (scripts/check-format.py)
-#   scripts/ci.sh lint            ruff, shellcheck, qmllint (syntax), yamllint
-#   scripts/ci.sh syntax          JSON, YAML, bash -n / sh -n, Python, JavaScript
+#   scripts/ci.sh format          Prettier, whitespace hygiene (scripts/check-format.py)
+#   scripts/ci.sh lint            ESLint, ruff, shellcheck, qmllint (syntax), yamllint
+#   scripts/ci.sh syntax          JSON, YAML, bash -n / sh -n, Python, JavaScript (node + QML engine)
 #   scripts/ci.sh test            unit and integration tests (node + python)
 #   scripts/ci.sh build [VERSION] release tarball + .sha256 in dist/
 #   scripts/ci.sh smoke [TARBALL] @smoke tests against the unpacked tarball
 #   scripts/ci.sh all             everything above, in that order
 #
-# Lint tools come pinned from requirements-dev.txt:
+# Tools come pinned from package-lock.json and requirements-dev.txt:
+#   npm ci
 #   python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 #   PATH="$PWD/.venv/bin:$PATH" scripts/ci.sh all
 set -euo pipefail
@@ -20,6 +21,7 @@ export PYTHONDONTWRITEBYTECODE=1
 section() { printf '\n== %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 not found (pip install -r requirements-dev.txt)"; }
+need_npm() { [[ -x node_modules/.bin/$1 ]] || die "$1 not installed (npm ci)"; }
 
 # Tracked files by kind. Helpers have no extension, so the shebang decides.
 files_with_shebang() {
@@ -33,15 +35,22 @@ python_files() { { git ls-files '*.py'; files_with_shebang '^#!.*python'; } | so
 shell_files() { { git ls-files '*.sh'; files_with_shebang '^#!.*/(env )?(ba)?sh$'; } | sort -u; }
 
 run_format() {
-  section "format"
+  need_npm prettier
+  section "prettier"
+  npx --no-install prettier --check .
+  section "whitespace"
   python3 scripts/check-format.py
 }
 
 run_lint() {
-  need ruff; need shellcheck; need yamllint
+  need_npm eslint; need ruff; need shellcheck; need yamllint
   local qmllint
   qmllint=$(command -v pyside6-qmllint || command -v qmllint || true)
   [[ -n $qmllint ]] || die "qmllint not found (pip install -r requirements-dev.txt)"
+
+  section "eslint"
+  npx --no-install eslint .
+  echo "eslint ok"
 
   section "ruff"
   mapfile -t py < <(python_files)
@@ -103,6 +112,9 @@ for path in sys.argv[1:]:
     with open(path, encoding="utf-8") as fh:
         compile(fh.read(), path, "exec")
 print("python ok (%d files)" % (len(sys.argv) - 1))'
+
+  section "javascript (QML engine)"
+  python3 scripts/check-qml-js.py
 
   section "javascript (parse)"
   git ls-files -z '*.js' | xargs -0 node -e '
