@@ -1,0 +1,97 @@
+name: Auto release
+
+# Every 15 minutes: merge the pending release-please PR once main is green and
+# has been quiet for 15 minutes, then tag and publish in the same run. Merges
+# that land within a few minutes of each other end up in one release.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      skip_debounce:
+        description: Merge without waiting for 15 quiet minutes (CI must still be green)
+        type: boolean
+        default: false
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    outputs:
+      merged: ${{ steps.gate.outputs.should_merge }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - id: gate
+        name: Check release PR, CI on main and debounce
+        env:
+          SKIP_DEBOUNCE: ${{ inputs.skip_debounce && 'true' || 'false' }}
+          DEBOUNCE_SECONDS: "900"
+        run: .github/scripts/auto-release-gate.sh
+      - name: "Merge release PR #${{ steps.gate.outputs.pr_number }}"
+        if: steps.gate.outputs.should_merge == 'true'
+        # Outside the checkout, so gh touches no local branches.
+        working-directory: ${{ runner.temp }}
+        env:
+          PR: ${{ steps.gate.outputs.pr_number }}
+        run: |
+          gh pr merge "$PR" --squash --delete-branch
+          for _ in $(seq 1 30); do
+            state=$(gh pr view "$PR" --json state --jq .state)
+            echo "PR #$PR: $state"
+            [[ $state == MERGED ]] && exit 0
+            sleep 10
+          done
+          echo "::error::PR #$PR is not merged after 5 minutes"
+          exit 1
+
+  # Same concurrency group as release-please.yml: a push to main right after
+  # the merge must not tag the same release in parallel. If that run gets
+  # there first, it tags and publishes, and this job finds nothing to do.
+  release:
+    needs: merge
+    if: needs.merge.outputs.merged == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-release.yml
+    with:
+      tag_name: ${{ needs.release.outputs.tag_name }}

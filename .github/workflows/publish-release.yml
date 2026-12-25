@@ -1,0 +1,68 @@
+name: Publish release
+
+on:
+  workflow_call:
+    inputs:
+      tag_name:
+        description: Release tag to build and publish, e.g. v1.2.3
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag to build and publish, e.g. v1.2.3
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Build, smoke-test and attach ${{ inputs.tag_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # release-please.yml and auto-release.yml may both ask for the same tag.
+    concurrency:
+      group: publish-${{ inputs.tag_name }}
+      cancel-in-progress: false
+    env:
+      TAG: ${{ inputs.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag_name }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check the tag against version.txt
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not a vX.Y.Z tag"; exit 1; }
+          version=$(tr -d '[:space:]' < version.txt)
+          [[ "v$version" == "$TAG" ]] || { echo "::error::version.txt says $version, tag is $TAG"; exit 1; }
+      - name: Build tarball
+        run: scripts/ci.sh build "$TAG"
+      - name: "@smoke against the built tarball"
+        run: scripts/ci.sh smoke "dist/dms-plugins-${TAG#v}.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dms-plugins-${{ inputs.tag_name }}
+          path: dist/
+          if-no-files-found: error
+      - name: Attach to the GitHub release
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" dist/dms-plugins-*.tar.gz dist/dms-plugins-*.tar.gz.sha256 --clobber
+          {
+            echo "### $TAG"
+            echo '```'
+            cat dist/dms-plugins-*.tar.gz.sha256
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
