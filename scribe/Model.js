@@ -147,8 +147,8 @@ function normalizeProfiles(raw) {
 // or the bare name, so a caller holding only what shell.json stored can still
 // ask for a title.
 function profileTitle(profiles, wanted) {
-  var profile = typeof wanted === "object" && wanted !== null
-    ? wanted : resolveProfile(profiles, wanted)
+  var profile =
+    typeof wanted === "object" && wanted !== null ? wanted : resolveProfile(profiles, wanted)
   if (!profile) return String(wanted || "")
   return profile.title || profile.name
 }
@@ -158,8 +158,11 @@ function profileTitle(profiles, wanted) {
 // then frozen -- renaming the title later must not orphan either. Suffixed
 // until it is unique, because a duplicate name is dropped by normalize.
 function profileName(title, taken) {
-  var base = String(title || "").trim().toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+  var base = String(title || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
   if (base === "") base = "prompt"
   var used = {}
   var list = taken || []
@@ -241,10 +244,15 @@ function hasIcon(profile) {
 function filterIcons(icons, query, limit) {
   var list = icons || []
   var max = limit > 0 ? limit : 300
-  var q = String(query || "").trim().toLowerCase()
+  var q = String(query || "")
+    .trim()
+    .toLowerCase()
   if (q === "") return list.slice(0, max)
 
-  var exact = [], starts = [], word = [], rest = []
+  var exact = [],
+    starts = [],
+    word = [],
+    rest = []
   for (var i = 0; i < list.length; i++) {
     var entry = list[i]
     if (!entry || entry.length < 2) continue
@@ -280,7 +288,7 @@ function historyEntry(run, opts) {
     ms: typeof run.ms === "number" ? run.ms : null,
     originalLength: original.length,
     correctedLength: corrected.length,
-    changed: original !== corrected
+    changed: original !== corrected,
   }
   if (run.usage) entry.usage = run.usage
   if (o.storeText !== false) {
@@ -339,10 +347,10 @@ function formatDuration(ms) {
 
 function formatUsage(usage) {
   if (!usage) return ""
-  var i = usage.input_tokens, o = usage.output_tokens
+  var i = usage.input_tokens,
+    o = usage.output_tokens
   if (typeof i !== "number" && typeof o !== "number") return ""
-  return (typeof i === "number" ? i : "?") + " in / " +
-         (typeof o === "number" ? o : "?") + " out"
+  return (typeof i === "number" ? i : "?") + " in / " + (typeof o === "number" ? o : "?") + " out"
 }
 
 // ---- Errors.
@@ -357,13 +365,22 @@ function formatUsage(usage) {
 // "profiles.json is not valid JSON" only misdirects.
 function plainError(stderr) {
   var lines = String(stderr === undefined || stderr === null ? "" : stderr)
-    .split("\n").filter(function (l) { return l.trim() !== "" })
+    .split("\n")
+    .filter(function (l) {
+      return l.trim() !== ""
+    })
   return lines.length > 0 ? lines[lines.length - 1].trim() : ""
 }
 
 function errorMessage(exitCode, stderr) {
   var detail = String(stderr === undefined || stderr === null ? "" : stderr).trim()
-  detail = detail.split("\n").filter(function (l) { return l.trim() !== "" }).pop() || ""
+  detail =
+    detail
+      .split("\n")
+      .filter(function (l) {
+        return l.trim() !== ""
+      })
+      .pop() || ""
   var head
   switch (exitCode) {
     case EXIT_NO_SELECTION:
@@ -406,7 +423,11 @@ function errorHeadline(exitCode) {
 // correctWith skip the picker and are not the shortcut the overlay should name.
 function keybindFor(kdlText) {
   var text = String(kdlText === undefined || kdlText === null ? "" : kdlText)
-    .split("\n").map(function (l) { return l.replace(/\/\/.*$/, "") }).join("\n")
+    .split("\n")
+    .map(function (l) {
+      return l.replace(/\/\/.*$/, "")
+    })
+    .join("\n")
   var chunks = text.split("}")
   for (var i = 0; i < chunks.length; i++) {
     var chunk = chunks[i]
@@ -455,6 +476,6 @@ if (typeof module !== "undefined") {
     errorMessage: errorMessage,
     plainError: plainError,
     errorHeadline: errorHeadline,
-    keybindFor: keybindFor
+    keybindFor: keybindFor,
   }
 }

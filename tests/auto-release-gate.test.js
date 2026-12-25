@@ -51,7 +51,11 @@ function scenario({ prs, runs, head, env = {} }) {
       stdio: "pipe",
     })
     const result = Object.fromEntries(
-      fs.readFileSync(output, "utf8").trim().split("\n").map((l) => l.split(/=(.*)/s).slice(0, 2)),
+      fs
+        .readFileSync(output, "utf8")
+        .trim()
+        .split("\n")
+        .map((l) => l.split(/=(.*)/s).slice(0, 2))
     )
     result.calls = fs.readFileSync(path.join(dir, "calls.log"), "utf8").trim().split("\n")
     return result
@@ -60,8 +64,22 @@ function scenario({ prs, runs, head, env = {} }) {
   }
 }
 
-const pr = (o = {}) => ({ number: 42, mergeable: "MERGEABLE", updatedAt: minutesAgo(30), headRefName: "release-please--branches--main", ...o })
-const run = (o = {}) => ({ databaseId: 1, status: "completed", conclusion: "success", headSha: HEAD, event: "push", createdAt: minutesAgo(25), ...o })
+const pr = (o = {}) => ({
+  number: 42,
+  mergeable: "MERGEABLE",
+  updatedAt: minutesAgo(30),
+  headRefName: "release-please--branches--main",
+  ...o,
+})
+const run = (o = {}) => ({
+  databaseId: 1,
+  status: "completed",
+  conclusion: "success",
+  headSha: HEAD,
+  event: "push",
+  createdAt: minutesAgo(25),
+  ...o,
+})
 const head = (m = 20) => ({ sha: HEAD, commit: { committer: { date: minutesAgo(m) } } })
 
 const green = { prs: [pr()], runs: [run()], head: head() }
@@ -70,7 +88,10 @@ test("merges when the PR is clean, main HEAD is green and quiet for 15 minutes",
   const r = scenario(green)
   assert.equal(r.should_merge, "true", r.reason)
   assert.equal(r.pr_number, "42")
-  assert.ok(r.calls.every((c) => !/\bmerge\b/.test(c)), "the gate itself never merges")
+  assert.ok(
+    r.calls.every((c) => !/\bmerge\b/.test(c)),
+    "the gate itself never merges"
+  )
   assert.match(r.calls[0], /--label autorelease: pending/)
   assert.match(r.calls[1], /--workflow ci\.yml --branch main/)
 })
@@ -91,19 +112,36 @@ for (const state of ["CONFLICTING", "UNKNOWN"]) {
 
 for (const status of ["queued", "in_progress", "waiting"]) {
   test(`waits while a ci.yml run on main is ${status}`, () => {
-    const r = scenario({ ...green, runs: [run({ status, conclusion: "", createdAt: minutesAgo(1) }), run()] })
+    const r = scenario({
+      ...green,
+      runs: [run({ status, conclusion: "", createdAt: minutesAgo(1) }), run()],
+    })
     assert.equal(r.should_merge, "false")
     assert.match(r.reason, /still running/)
   })
 }
 
 test("a run started by workflow_dispatch counts as running too", () => {
-  const r = scenario({ ...green, runs: [run({ status: "in_progress", conclusion: "", event: "workflow_dispatch" }), run()] })
+  const r = scenario({
+    ...green,
+    runs: [run({ status: "in_progress", conclusion: "", event: "workflow_dispatch" }), run()],
+  })
   assert.equal(r.should_merge, "false")
 })
 
 test("a pull_request run on a branch named main is ignored", () => {
-  const r = scenario({ ...green, runs: [run({ status: "in_progress", conclusion: "", event: "pull_request", createdAt: minutesAgo(1) }), run()] })
+  const r = scenario({
+    ...green,
+    runs: [
+      run({
+        status: "in_progress",
+        conclusion: "",
+        event: "pull_request",
+        createdAt: minutesAgo(1),
+      }),
+      run(),
+    ],
+  })
   assert.equal(r.should_merge, "true", r.reason)
 })
 
@@ -122,7 +160,13 @@ test("a green run for an older commit is not enough", () => {
 })
 
 test("the newest finished run decides, not an older green one", () => {
-  const r = scenario({ ...green, runs: [run({ databaseId: 1, createdAt: minutesAgo(60) }), run({ databaseId: 2, conclusion: "failure", createdAt: minutesAgo(25) })] })
+  const r = scenario({
+    ...green,
+    runs: [
+      run({ databaseId: 1, createdAt: minutesAgo(60) }),
+      run({ databaseId: 2, conclusion: "failure", createdAt: minutesAgo(25) }),
+    ],
+  })
   assert.equal(r.should_merge, "false")
 })
 
@@ -146,8 +190,15 @@ test("a recently updated release PR restarts the wait", () => {
 })
 
 test("skip_debounce merges right away, but never past a red main", () => {
-  assert.equal(scenario({ ...green, head: head(1), env: { SKIP_DEBOUNCE: "true" } }).should_merge, "true")
-  const red = scenario({ ...green, runs: [run({ conclusion: "failure" })], env: { SKIP_DEBOUNCE: "true" } })
+  assert.equal(
+    scenario({ ...green, head: head(1), env: { SKIP_DEBOUNCE: "true" } }).should_merge,
+    "true"
+  )
+  const red = scenario({
+    ...green,
+    runs: [run({ conclusion: "failure" })],
+    env: { SKIP_DEBOUNCE: "true" },
+  })
   assert.equal(red.should_merge, "false")
 })
 

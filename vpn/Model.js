@@ -117,7 +117,9 @@ function parseTarget(text) {
 
 function targetKey(target) {
   var t = target || {}
-  return [t.type || "fastest", t.country || "", t.city || "", t.server || "", t.feature || ""].join("|")
+  return [t.type || "fastest", t.country || "", t.city || "", t.server || "", t.feature || ""].join(
+    "|"
+  )
 }
 
 function connectArgs(target) {
@@ -160,7 +162,9 @@ function countryCode(code) {
 function targetLabel(target, countries) {
   var t = target || {}
   var feature = t.feature ? FEATURE_LABELS[t.feature] : ""
-  var title, subtitle, flag = ""
+  var title,
+    subtitle,
+    flag = ""
   if (t.type === "server") {
     var code = serverCountry(t.server)
     title = countryName(countries, code)
@@ -242,7 +246,8 @@ function cliError(output, exitCode) {
   // `disconnect` (CLI 1.0.5) trennt sauber, endet danach aber still mit
   // Exit 1 -- auch ohne Kill Switch. Maßgeblich ist die Meldung.
   if (/^Disconnected\.\s*$/m.test(text)) return ""
-  if (exitCode !== undefined && exitCode !== 0) return "protonvpn beendete sich mit Code " + exitCode
+  if (exitCode !== undefined && exitCode !== 0)
+    return "protonvpn beendete sich mit Code " + exitCode
   return ""
 }
 
@@ -267,7 +272,7 @@ function connectionRows(profiles, vpnActive, overrides, includeHidden) {
       type: typeLabel(p),
       state: connectionState(vpnActive, p.name),
       toggleCommand: String(o.toggleCommand || ""),
-      hidden: o.hidden === true
+      hidden: o.hidden === true,
     })
   }
   return rows
@@ -282,7 +287,9 @@ function anyConnected(vpnActive) {
 
 // Länder für den Reiter: Feature-Filter und Suche über Name, Code und Städte.
 function filterCountries(countries, query, feature) {
-  var q = String(query || "").trim().toLowerCase()
+  var q = String(query || "")
+    .trim()
+    .toLowerCase()
   var out = []
   for (var i = 0; i < (countries || []).length; i++) {
     var c = countries[i]
@@ -331,7 +338,7 @@ function locationsResult(stdout, stderr, exitCode, previous) {
   return {
     countries: prev.countries || [],
     fetchedAt: prev.fetchedAt || 0,
-    error: "Standorte nicht lesbar: " + reason
+    error: "Standorte nicht lesbar: " + reason,
   }
 }
 
@@ -346,7 +353,10 @@ function formatBytes(bytes) {
   if (b < 1024) return Math.round(b) + " B"
   var units = ["KiB", "MiB", "GiB", "TiB"]
   var i = -1
-  do { b /= 1024; i++ } while (b >= 1024 && i < units.length - 1)
+  do {
+    b /= 1024
+    i++
+  } while (b >= 1024 && i < units.length - 1)
   return b.toFixed(b < 10 ? 1 : 0) + " " + units[i]
 }
 
@@ -355,7 +365,7 @@ function formatBytes(bytes) {
 function rate(prevBytes, curBytes, dtMs) {
   if (!(dtMs > 0) || prevBytes === null || prevBytes === undefined) return 0
   var delta = Number(curBytes) - Number(prevBytes)
-  return delta > 0 ? delta * 1000 / dtMs : 0
+  return delta > 0 ? (delta * 1000) / dtMs : 0
 }
 
 function pushSample(history, value, max) {
@@ -396,7 +406,7 @@ function barIcon(options) {
     filled: proton,
     active: proton || !!o.anyOn,
     busy: !!o.busy,
-    error: error
+    error: error,
   }
 }
 
@@ -443,6 +453,6 @@ if (typeof module !== "undefined") {
     pushSample: pushSample,
     niceScale: niceScale,
     icon: icon,
-    barIcon: barIcon
+    barIcon: barIcon,
   }
 }

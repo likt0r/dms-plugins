@@ -1,25 +1,15 @@
 {
-    "id": "aiUsage",
-    "name": "KI-Nutzung",
-    "description": "Verbrauch der KI-Abos als konzentrische Ringe in der Bar (längstes Limit außen): Claude (Woche, 5 Stunden) und opencode Go (Monat, Woche, 5 Stunden). Klick zeigt Prozent und Reset-Zeiten",
-    "version": "1.1.0",
-    "author": "Benjamin Werner",
-    "type": "widget",
-    "capabilities": [
-        "ai-usage",
-        "claude",
-        "opencode"
-    ],
-    "component": "./AiUsageWidget.qml",
-    "settings": "./Settings.qml",
-    "icon": "data_usage",
-    "requires_dms": ">=2.0.0",
-    "dependencies": [
-        "python3"
-    ],
-    "permissions": [
-        "settings_read",
-        "settings_write",
-        "process"
-    ]
+  "id": "aiUsage",
+  "name": "KI-Nutzung",
+  "description": "Verbrauch der KI-Abos als konzentrische Ringe in der Bar (längstes Limit außen): Claude (Woche, 5 Stunden) und opencode Go (Monat, Woche, 5 Stunden). Klick zeigt Prozent und Reset-Zeiten",
+  "version": "1.1.0",
+  "author": "Benjamin Werner",
+  "type": "widget",
+  "capabilities": ["ai-usage", "claude", "opencode"],
+  "component": "./AiUsageWidget.qml",
+  "settings": "./Settings.qml",
+  "icon": "data_usage",
+  "requires_dms": ">=2.0.0",
+  "dependencies": ["python3"],
+  "permissions": ["settings_read", "settings_write", "process"]
 }

@@ -3,24 +3,24 @@
 Diktat-Status in der Bar und als OSD unten am Bildschirm, im selben Stil wie
 die DMS-OSDs fuer Lautstaerke und Helligkeit.
 
-| Phase | Anzeige |
-|---|---|
-| Aufnahme | laufende Wellenform aus echten Mikrofonpegeln, 3 s Fenster |
-| Transkription | Spinner und „Transkribiere…" |
-| danach | blendet aus |
+| Phase         | Anzeige                                                    |
+| ------------- | ---------------------------------------------------------- |
+| Aufnahme      | laufende Wellenform aus echten Mikrofonpegeln, 3 s Fenster |
+| Transkription | Spinner und „Transkribiere…"                               |
+| danach        | blendet aus                                                |
 
 Das Bar-Icon bleibt daneben bestehen und pulsiert waehrend der Aufnahme.
 
 ## Bedienung
 
-| Weg | Wirkung |
-|---|---|
-| Daumentaste / F12 / `Mod+Ctrl+X` | Aufnahme umschalten (macht voxtype bzw. niri) |
-| Klick aufs Bar-Icon | Aufnahme umschalten |
-| Rechtsklick | `voxtype configure` im schwebenden Terminal |
-| `dms ipc call voxtype toggle` | Aufnahme umschalten |
-| `dms ipc call voxtype status` | `<echte Phase>/<angezeigte Phase>` |
-| `dms ipc call voxtype osd recording\|transcribing\|aus` | OSD mit Demo-Daten, ohne Mikrofon |
+| Weg                                                     | Wirkung                                       |
+| ------------------------------------------------------- | --------------------------------------------- |
+| Daumentaste / F12 / `Mod+Ctrl+X`                        | Aufnahme umschalten (macht voxtype bzw. niri) |
+| Klick aufs Bar-Icon                                     | Aufnahme umschalten                           |
+| Rechtsklick                                             | `voxtype configure` im schwebenden Terminal   |
+| `dms ipc call voxtype toggle`                           | Aufnahme umschalten                           |
+| `dms ipc call voxtype status`                           | `<echte Phase>/<angezeigte Phase>`            |
+| `dms ipc call voxtype osd recording\|transcribing\|aus` | OSD mit Demo-Daten, ohne Mikrofon             |
 
 ## Fehler & Log
 

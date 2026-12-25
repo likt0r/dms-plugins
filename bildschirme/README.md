@@ -8,12 +8,12 @@ der aktive markiert. Gedacht fuer die Anzeige-Sondertaste des ThinkPads
 
 ## Bedienung
 
-| Weg | Wirkung |
-|---|---|
+| Weg                                   | Wirkung                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
 | F7 (`dms ipc call bildschirme taste`) | Auswahl unten am Bildschirm; weitere Drucke wandern, nach 1,2 s wird uebernommen |
-| Klick aufs Bar-Icon | Popout mit Modi und Anzeigeprofilen |
-| Rechtsklick aufs Bar-Icon | eine Stufe weiter, ohne Anzeige |
-| Esc / Klick daneben | Popout schliessen |
+| Klick aufs Bar-Icon                   | Popout mit Modi und Anzeigeprofilen                                              |
+| Rechtsklick aufs Bar-Icon             | eine Stufe weiter, ohne Anzeige                                                  |
+| Esc / Klick daneben                   | Popout schliessen                                                                |
 
 **F7 zeigt kein Popout mehr**, sondern ein HUD wie Lautstaerke und Flugmodus:
 alle Modi nebeneinander, der gewaehlte gerahmt, nicht moegliche blass. Das ist
@@ -66,8 +66,8 @@ an/aus) — ein Klick aktiviert eins.
 
 niri kann nicht spiegeln: weder `mirror`/`clone-of` in der Output-Config
 noch eine Aktion dafuer. Geplant ist es auch nicht — niri-wm/niri
-Discussion #1152, YaLTeR im Feb 2025: *"I agree it would be useful, but
-display mirroring is somewhat complicated."* Der etablierte Ersatz im
+Discussion #1152, YaLTeR im Feb 2025: _"I agree it would be useful, but
+display mirroring is somewhat complicated."_ Der etablierte Ersatz im
 niri-Umfeld ist [wl-mirror](https://github.com/Ferdi265/wl-mirror); das
 Monitor-Tool [nirimon](https://github.com/stepbrobd/nirimon) macht es
 genauso. Haken: bei unterschiedlichem Seitenverhaeltnis schwarze Balken,
@@ -94,12 +94,12 @@ bleibt ein Hinweis im eigenen HUD.
 Wer meldet was — damit nichts doppelt aufpoppt, richtet sich das Plugin nach
 dem Exit-Code von `monitor-modus`:
 
-| Exit | Bedeutung | Wer meldet |
-|---|---|---|
-| 0 | geschaltet | — |
-| 1 | Fehler (niri lehnt ab, Profil unbekannt, wl-mirror fehlt) | das Skript |
-| 3 | nichts zu schalten (kein externer/interner Schirm) | Hinweis im HUD |
-| sonst | Skript fehlt, falscher Aufruf, abgeschossen | das Plugin |
+| Exit  | Bedeutung                                                 | Wer meldet     |
+| ----- | --------------------------------------------------------- | -------------- |
+| 0     | geschaltet                                                | —              |
+| 1     | Fehler (niri lehnt ab, Profil unbekannt, wl-mirror fehlt) | das Skript     |
+| 3     | nichts zu schalten (kein externer/interner Schirm)        | Hinweis im HUD |
+| sonst | Skript fehlt, falscher Aufruf, abgeschossen               | das Plugin     |
 
 `monitor-modus status` (alle 30 s) meldet selbst nichts; scheitert es, meldet
 das Plugin einmal beim Wechsel von „ging“ zu „geht nicht“.

@@ -58,11 +58,11 @@ answer is a corrector that corrupts text.
 
 ## Exit codes
 
-| code | meaning | what Scribe does |
-|---|---|---|
-| `0` | success | reads stdout |
-| `2` | configuration problem — no key, no endpoint, not installed | shows the stderr line; the panel treats it as "fix your setup" |
-| `3` | upstream problem — network, HTTP error, unusable answer | shows the stderr line as a transient failure |
+| code | meaning                                                    | what Scribe does                                               |
+| ---- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| `0`  | success                                                    | reads stdout                                                   |
+| `2`  | configuration problem — no key, no endpoint, not installed | shows the stderr line; the panel treats it as "fix your setup" |
+| `3`  | upstream problem — network, HTTP error, unusable answer    | shows the stderr line as a transient failure                   |
 
 Any other non-zero code is treated as `3`.
 
@@ -73,8 +73,8 @@ line, "Error: 401" is not.
 
 ## `--check`
 
-If invoked with `--check`, a backend must verify its configuration *without
-calling the model* and without reading stdin — resolve the credential, confirm
+If invoked with `--check`, a backend must verify its configuration _without
+calling the model_ and without reading stdin — resolve the credential, confirm
 the binary exists, that sort of thing. Exit `0` with a one-line summary on
 stdout, or exit `2` with the fix on stderr. `scribe doctor` calls this.
 
@@ -95,11 +95,11 @@ post away from following someone else's instructions.
 
 ## Shipped backends
 
-| name | credentials | notes |
-|---|---|---|
-| `anthropic` | `ANTHROPIC_API_KEY`, else `secret-tool lookup service anthropic account api-key` | the default; ~1s at `effort: low` |
-| `claude-cli` | none — uses whatever `claude` is logged in with | a few seconds slower (node startup); counts against subscription usage |
-| `openai` | `SCRIBE_OPENAI_API_KEY` / `OPENAI_API_KEY`, else the keyring; not required for localhost | set `SCRIBE_OPENAI_BASE_URL` for ollama, llama.cpp, LM Studio, OpenRouter, … |
+| name         | credentials                                                                              | notes                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `anthropic`  | `ANTHROPIC_API_KEY`, else `secret-tool lookup service anthropic account api-key`         | the default; ~1s at `effort: low`                                            |
+| `claude-cli` | none — uses whatever `claude` is logged in with                                          | a few seconds slower (node startup); counts against subscription usage       |
+| `openai`     | `SCRIBE_OPENAI_API_KEY` / `OPENAI_API_KEY`, else the keyring; not required for localhost | set `SCRIBE_OPENAI_BASE_URL` for ollama, llama.cpp, LM Studio, OpenRouter, … |
 
 ## A minimal backend
 

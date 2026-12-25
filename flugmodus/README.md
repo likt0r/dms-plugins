@@ -6,13 +6,13 @@ Lautstaerke und Helligkeit.
 
 ## Bedienung
 
-| Weg | Wirkung |
-|---|---|
-| F8 (`XF86WLAN`, ruft `~/.local/bin/flugmodus`) | umschalten |
-| Klick aufs Bar-Icon | ausschalten (es ist ja nur sichtbar, wenn an) |
-| `dms ipc call flugmodus toggle` | umschalten |
-| `dms ipc call flugmodus status` | "an" / "aus" |
-| `dms ipc call flugmodus osd` | nur das OSD zeigen, ohne den Funk anzufassen |
+| Weg                                            | Wirkung                                       |
+| ---------------------------------------------- | --------------------------------------------- |
+| F8 (`XF86WLAN`, ruft `~/.local/bin/flugmodus`) | umschalten                                    |
+| Klick aufs Bar-Icon                            | ausschalten (es ist ja nur sichtbar, wenn an) |
+| `dms ipc call flugmodus toggle`                | umschalten                                    |
+| `dms ipc call flugmodus status`                | "an" / "aus"                                  |
+| `dms ipc call flugmodus osd`                   | nur das OSD zeigen, ohne den Funk anzufassen  |
 
 ## Woher der Zustand kommt
 

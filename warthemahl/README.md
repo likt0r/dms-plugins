@@ -29,13 +29,13 @@ Cache: `${XDG_CACHE_HOME:-~/.cache}/dms/warthemahl-menu.json`
 
 ## Bedienung
 
-| Aktion | Wirkung |
-|---|---|
-| Linksklick aufs Icon | Speisekarte öffnen / schließen |
-| Rechtsklick | Neu laden (erzwingt einen Abruf, ignoriert den Cache) |
-| Schalter im Popout | Nur vegetarische Gerichte zeigen |
-| Knöpfe im Kopf | Neu laden · PDF der Woche · warthemahl.de |
-| `Esc` | Schließen |
+| Aktion               | Wirkung                                               |
+| -------------------- | ----------------------------------------------------- |
+| Linksklick aufs Icon | Speisekarte öffnen / schließen                        |
+| Rechtsklick          | Neu laden (erzwingt einen Abruf, ignoriert den Cache) |
+| Schalter im Popout   | Nur vegetarische Gerichte zeigen                      |
+| Knöpfe im Kopf       | Neu laden · PDF der Woche · warthemahl.de             |
+| `Esc`                | Schließen                                             |
 
 Gegenüber dem Omarchy-Original weggefallen: Tastatur-Navigation im Panel
 (`↑`/`↓`/`r`/`p`/`v`/`w`), Mittelklick und der Bar-Tooltip — das DMS-Popout hat
@@ -80,7 +80,7 @@ Fehler kommen als Desktop-Benachrichtigung (App „WartheMahl“), nicht als Toa
   abgeschossener Prozess) — auch bei schon geladener Karte, im Hintergrund
   aber nur beim ersten Mal;
 - bei **manuellem** Neuladen (Rechtsklick, Knopf, `dms ipc call warthemahl
-  refresh`), wenn der Abruf scheitert oder nur der Cache-Stand (`OFFLINE`)
+refresh`), wenn der Abruf scheitert oder nur der Cache-Stand (`OFFLINE`)
   kam, mit dem Grund aus dem Helfer.
 
 Hintergrund-Abrufe ohne Netz zeigen den Grund nur im Popout. Alles — auch was

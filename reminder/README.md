@@ -44,24 +44,24 @@ Zwei Schritte nacheinander, wie Omarchys Overlay:
 
 Die Zeit versteht:
 
-| Eingabe | bedeutet |
-|---|---|
-| `25` | 25 in der eingestellten Einheit (Standard Minuten, sonst Stunden oder Sekunden) |
-| `3h30m4s`, `3h 30m 4s` | 3 h 30 min 4 s, Einheiten absteigend, jede einmal |
-| `90m`, `90min`, `45s`, `2h` | einzeln |
-| `1h30`, `5m30` | eine Zahl am Ende zählt in der nächstkleineren Einheit |
-| `14:30`, `14.30` | bis 14:30, heute oder, wenn schon vorbei, morgen |
+| Eingabe                     | bedeutet                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `25`                        | 25 in der eingestellten Einheit (Standard Minuten, sonst Stunden oder Sekunden) |
+| `3h30m4s`, `3h 30m 4s`      | 3 h 30 min 4 s, Einheiten absteigend, jede einmal                               |
+| `90m`, `90min`, `45s`, `2h` | einzeln                                                                         |
+| `1h30`, `5m30`              | eine Zahl am Ende zählt in der nächstkleineren Einheit                          |
+| `14:30`, `14.30`            | bis 14:30, heute oder, wenn schon vorbei, morgen                                |
 
 ## Einstellungen
 
 Einstellungen → Plugins → Timer:
 
-| Einstellung | Schlüssel | Standard |
-|---|---|---|
-| Zahl ohne Einheit | `bareUnit` (`m`/`h`/`s`) | Minuten |
-| Vorgaben | `presets` | `5m, 10m, 15m, 25m, 45m, 1h` (durch Komma getrennt) |
-| Restzeit in der Toggle-Leiste | `showCountdown` | aus (nur Icon) |
-| Ton beim Ablauf | `playSound` | an, gilt für neu gestellte Timer |
+| Einstellung                   | Schlüssel                | Standard                                            |
+| ----------------------------- | ------------------------ | --------------------------------------------------- |
+| Zahl ohne Einheit             | `bareUnit` (`m`/`h`/`s`) | Minuten                                             |
+| Vorgaben                      | `presets`                | `5m, 10m, 15m, 25m, 45m, 1h` (durch Komma getrennt) |
+| Restzeit in der Toggle-Leiste | `showCountdown`          | aus (nur Icon)                                      |
+| Ton beim Ablauf               | `playSound`              | an, gilt für neu gestellte Timer                    |
 
 ## Von außen
 
@@ -81,12 +81,14 @@ bin/dms-reminder show
 
 Wie bei Omarchy ist jeder Timer ein transienter systemd-User-Timer
 (`systemd-run --user --on-active=…`, Unit `dms-reminder-<zeit>-<pid>`):
+
 - Die Notiz liegt in `$XDG_RUNTIME_DIR/dms-reminders/<unit>.message`.
 - Die Fälligkeit liest `dms-reminder show --json` aus
   `systemctl --user list-timers`.
 - Timer überleben einen Neustart der Shell, nicht aber einen des Rechners.
 
 Beim Ablauf läuft im Timer:
+
 - `notify-send -u critical --transient`: Das Popup bleibt stehen, bis man es
   wegklickt, und kommt auch bei „Nicht stören“. Danach ist es ganz weg, denn
   transiente Meldungen legt DMS weder ins Benachrichtigungszentrum noch in den
@@ -113,6 +115,7 @@ kleines Item ab, an das `DankTextField` über `keyForwardTargets` zuerst
 weiterreicht. Alles andere geht als Text ins Feld.
 
 Abweichungen von Omarchy:
+
 - Ein HUD unten statt eines Vollbild-Overlays.
 - Ein flexibles Zeitformat mit einstellbarer Einheit statt nur Minuten.
 - Vorgaben mit Pfeiltasten.

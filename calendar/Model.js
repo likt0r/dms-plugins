@@ -28,18 +28,13 @@ var CLOCK_FORMATS = [
   "HH:mm",
   "h:mm AP",
   "d MMMM 'W'ww yyyy",
-  "yyyy-MM-dd HH:mm"
+  "yyyy-MM-dd HH:mm",
 ]
 
 // Senkrechte Bars haben Platz fuer ein paar gestapelte Zeilen und sonst
 // nichts, deshalb bleibt der Ring kurz. AM/PM kostet eine vierte Zeile --
 // darum traegt hier nur die nackte Uhrzeit eine.
-var VERTICAL_CLOCK_FORMATS = [
-  "HH\n—\nmm",
-  "h\n—\nmm\nAP",
-  "dd\nMMM\n'W'ww",
-  "HH\nmm"
-]
+var VERTICAL_CLOCK_FORMATS = ["HH\n—\nmm", "h\n—\nmm\nAP", "dd\nMMM\n'W'ww", "HH\nmm"]
 
 function clockFormats(vertical) {
   return vertical ? VERTICAL_CLOCK_FORMATS.slice() : CLOCK_FORMATS.slice()
@@ -93,10 +88,11 @@ function keyForDate(date) {
 
 function coerceWeekStart(value) {
   if (value === undefined || value === null) return null
-  if (typeof value === "number")
-    return isFinite(value) ? ((Math.round(value) % 7) + 7) % 7 : null
+  if (typeof value === "number") return isFinite(value) ? ((Math.round(value) % 7) + 7) % 7 : null
 
-  var text = String(value).replace(/^\s+|\s+$/g, "").toLowerCase()
+  var text = String(value)
+    .replace(/^\s+|\s+$/g, "")
+    .toLowerCase()
   if (text === "") return null
 
   for (var i = 0; i < WEEKDAY_NAMES.length; i++)
@@ -192,7 +188,7 @@ function monthGrid(year, month, weekStart, todayKey) {
         weekday: weekday,
         inMonth: cellMonth === month && cellYear === year,
         weekend: weekday === 0 || weekday === 6,
-        today: key === today
+        today: key === today,
       })
       cursor.setDate(cursor.getDate() + 1)
     }
@@ -203,7 +199,7 @@ function monthGrid(year, month, weekStart, todayKey) {
     var anchor = thursday || days[0]
     weeks.push({
       week: isoWeek(anchor.year, anchor.month, anchor.day),
-      days: days
+      days: days,
     })
   }
   return weeks
@@ -214,11 +210,15 @@ function monthGrid(year, month, weekStart, todayKey) {
 // muessen. Englisch als Rueckfall statt Qts C-Locale, deren Daten nackte
 // Zahlen sind.
 function localeName(configured, systemName) {
-  var chosen = String(configured === undefined || configured === null
-                      ? "" : configured).replace(/^\s+|\s+$/g, "")
+  var chosen = String(configured === undefined || configured === null ? "" : configured).replace(
+    /^\s+|\s+$/g,
+    ""
+  )
   if (chosen !== "") return chosen
-  var system = String(systemName === undefined || systemName === null
-                      ? "" : systemName).replace(/^\s+|\s+$/g, "")
+  var system = String(systemName === undefined || systemName === null ? "" : systemName).replace(
+    /^\s+|\s+$/g,
+    ""
+  )
   if (system === "" || system === "C" || system === "POSIX") return "en_US"
   return system
 }
@@ -257,8 +257,7 @@ function stripFormatTokens(pattern, tokens) {
 // "27. August" / "August 27" -- die Ueberschrift, unter der ohnehin schon
 // steht, welches Jahr gemeint ist.
 function dayMonthFormat(longFormat) {
-  return stripFormatTokens(longFormat, WEEKDAY_TOKENS.concat(YEAR_TOKENS))
-    || "MMMM d"
+  return stripFormatTokens(longFormat, WEEKDAY_TOKENS.concat(YEAR_TOKENS)) || "MMMM d"
 }
 
 // "Donnerstag, 27. August" / "Thursday, August 27" -- Agenda-Ueberschrift und
@@ -343,7 +342,9 @@ function visibleForDay(events, dayKey, opts) {
   var list = (events || []).slice()
   var o = opts || {}
   if (o.hidePast === true && o.now)
-    list = list.filter(function (e) { return !isPast(e, dayKey, o.now) })
+    list = list.filter(function (e) {
+      return !isPast(e, dayKey, o.now)
+    })
   list.sort(function (a, b) {
     if (a.allDay !== b.allDay) return a.allDay ? -1 : 1
     var at = a.start ? a.start.getTime() : 0
@@ -420,12 +421,20 @@ function untilLabel(event, now, texts) {
 // bei Correctiv in den Terminen, dort als Ort. Die Hostliste stammt aus dem
 // Thunderbird-Exporter des Omarchy-Vorgaengers, der dasselbe Problem hatte.
 var MEETING_HOSTS = [
-  "zoom.us", "zoom.com", "zoomgov.com",
-  "teams.microsoft.com", "teams.live.com",
+  "zoom.us",
+  "zoom.com",
+  "zoomgov.com",
+  "teams.microsoft.com",
+  "teams.live.com",
   "meet.google.com",
-  "bigbluebutton.org", "whereby.com", "meet.jit.si",
-  "webex.com", "gotomeeting.com", "goto.com", "chime.aws",
-  "meet.nextcloud.com"
+  "bigbluebutton.org",
+  "whereby.com",
+  "meet.jit.si",
+  "webex.com",
+  "gotomeeting.com",
+  "goto.com",
+  "chime.aws",
+  "meet.nextcloud.com",
 ]
 
 var MEETING_HOST_PREFIXES = ["bbb.", "meet.", "bigbluebutton.", "jitsi.", "vc.", "conf."]
@@ -496,7 +505,9 @@ function collapseSpace(text) {
 }
 
 function trimSeparators(text) {
-  return collapseSpace(text).replace(/^[\s,;:.\-–—]+/, "").replace(/[\s,;:.\-–—]+$/, "")
+  return collapseSpace(text)
+    .replace(/^[\s,;:.\-–—]+/, "")
+    .replace(/[\s,;:.\-–—]+$/, "")
 }
 
 // Nur http(s) wird geoeffnet. Die Pruefung steht hier UND an der Aufrufstelle:
@@ -509,11 +520,16 @@ function isOpenableUrl(url) {
 // Zeichen fuer den Teilnahmestatus. Material-Symbols-Namen, nicht Glyphen.
 function attendeeIcon(status) {
   switch (String(status || "").toLowerCase()) {
-    case "accepted": return "check_circle"
-    case "declined": return "cancel"
-    case "tentative": return "help"
-    case "delegated": return "forward"
-    default: return "radio_button_unchecked"
+    case "accepted":
+      return "check_circle"
+    case "declined":
+      return "cancel"
+    case "tentative":
+      return "help"
+    case "delegated":
+      return "forward"
+    default:
+      return "radio_button_unchecked"
   }
 }
 
@@ -594,7 +610,7 @@ function syncProblems(accounts, calendars, nowMs, maxAgeMs) {
       name: String(a.displayName || id),
       kind: kind,
       lastSync: lastSync,
-      detail: String(a.authError || "")
+      detail: String(a.authError || ""),
     })
   }
   return out
@@ -612,19 +628,22 @@ function syncProblemText(problem, nowMs) {
   var p = problem || {}
   var name = String(p.name || p.accountId || "Konto")
   switch (p.kind) {
-  case "reauth": return name + ": Anmeldung abgelaufen"
-  case "keyring": return name + ": Schlüsselbund gesperrt"
-  case "failed": return name + ": einzelne Kalender schlagen fehl"
-  case "stale":
-    if (p.lastSync === null || p.lastSync === undefined) return name + ": nicht synchronisiert"
-    var age = nowMs - p.lastSync
-    var text = name + ": seit " + ageLabel(age) + " nicht synchronisiert"
-    // Ab einem Tag hilft das Datum mehr als die Zahl: "wann ging das los?"
-    if (age >= MS_PER_DAY) {
-      var d = new Date(p.lastSync)
-      text += " (zuletzt " + pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + ".)"
-    }
-    return text
+    case "reauth":
+      return name + ": Anmeldung abgelaufen"
+    case "keyring":
+      return name + ": Schlüsselbund gesperrt"
+    case "failed":
+      return name + ": einzelne Kalender schlagen fehl"
+    case "stale":
+      if (p.lastSync === null || p.lastSync === undefined) return name + ": nicht synchronisiert"
+      var age = nowMs - p.lastSync
+      var text = name + ": seit " + ageLabel(age) + " nicht synchronisiert"
+      // Ab einem Tag hilft das Datum mehr als die Zahl: "wann ging das los?"
+      if (age >= MS_PER_DAY) {
+        var d = new Date(p.lastSync)
+        text += " (zuletzt " + pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + ".)"
+      }
+      return text
   }
   return name
 }
@@ -680,6 +699,6 @@ if (typeof module !== "undefined") {
     meetingUrlFor: meetingUrlFor,
     attendeeIcon: attendeeIcon,
     attendeeName: attendeeName,
-    attendeeSummary: attendeeSummary
+    attendeeSummary: attendeeSummary,
   }
 }

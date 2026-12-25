@@ -3,10 +3,10 @@
 Eine Pille in der Bar-Mitte mit sechs Umschaltern. Ersatz fuer Omarchys
 `omarchy.indicators`.
 
-| Zustand | Anzeige |
-|---|---|
-| nichts aktiv | nur ein gedimmter Anfasser (`...`) |
-| etwas aktiv | nur die aktiven Icons, in Akzentfarbe |
+| Zustand         | Anzeige                                                                        |
+| --------------- | ------------------------------------------------------------------------------ |
+| nichts aktiv    | nur ein gedimmter Anfasser (`...`)                                             |
+| etwas aktiv     | nur die aktiven Icons, in Akzentfarbe                                          |
 | Zeiger darueber | die aktiven bleiben stehen, die inaktiven klappen daneben auf (Deckkraft 0,45) |
 
 **Beim Hovern rutscht nichts unter dem Mauszeiger weg.** Die aktiven Icons
@@ -22,14 +22,14 @@ halbe Zusatzbreite. Er hat einen eigenen Hintergrund in der Farbe der Bar
 Hover-Flaeche reicht, solange er offen ist, ueber ihn hinweg, sonst klappte er
 beim Hinueberfahren zu.
 
-| Umschalter | Icon | liest | Klick |
-|---|---|---|---|
-| Wachhalten | Kaffeetasse | `SessionService.idleInhibited` | `toggleIdleInhibit()` |
-| VPN | Schloss | `NetworkService.vpnConnected` | oeffnet das vpnHub-Popout |
-| Diktat | Mikrofon / Sanduhr | `$XDG_RUNTIME_DIR/voxtype/state` | `voxtype record toggle` |
-| Aufnahme | Bildschirm mit Punkt, rot + Laufzeit | `$XDG_RUNTIME_DIR/bildschirmaufnahme/state` | laeuft: stoppen, sonst HUD-Auswahl |
-| Timer | Stoppuhr, optional + Restzeit | Plugin `reminder` (`leiste` ueber `globalVars`, Schluessel `anker:<Schirm>`) | Popout von `reminder`: laufende Timer, "Timer hinzufuegen" (HUD) |
-| Meldungen | Glocke (+ roter Punkt) / durchgestrichen | `NotificationService.unreadCount`, `SessionData.doNotDisturb` | Benachrichtigungszentrum; Mittelklick: Nicht stoeren |
+| Umschalter | Icon                                     | liest                                                                        | Klick                                                            |
+| ---------- | ---------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Wachhalten | Kaffeetasse                              | `SessionService.idleInhibited`                                               | `toggleIdleInhibit()`                                            |
+| VPN        | Schloss                                  | `NetworkService.vpnConnected`                                                | oeffnet das vpnHub-Popout                                        |
+| Diktat     | Mikrofon / Sanduhr                       | `$XDG_RUNTIME_DIR/voxtype/state`                                             | `voxtype record toggle`                                          |
+| Aufnahme   | Bildschirm mit Punkt, rot + Laufzeit     | `$XDG_RUNTIME_DIR/bildschirmaufnahme/state`                                  | laeuft: stoppen, sonst HUD-Auswahl                               |
+| Timer      | Stoppuhr, optional + Restzeit            | Plugin `reminder` (`leiste` ueber `globalVars`, Schluessel `anker:<Schirm>`) | Popout von `reminder`: laufende Timer, "Timer hinzufuegen" (HUD) |
+| Meldungen  | Glocke (+ roter Punkt) / durchgestrichen | `NotificationService.unreadCount`, `SessionData.doNotDisturb`                | Benachrichtigungszentrum; Mittelklick: Nicht stoeren             |
 
 VPN schaltet bewusst **nicht** selbst: welche der Verbindungen gemeint waere,
 ist nicht zu erraten. Der Klick oeffnet das Popout von `vpnHub`, dort stehen
