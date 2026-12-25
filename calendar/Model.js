@@ -608,10 +608,6 @@ function ageLabel(ms) {
   return Math.floor(ms / MS_PER_DAY) + " Tagen"
 }
 
-function pad2(n) {
-  return n < 10 ? "0" + n : String(n)
-}
-
 function syncProblemText(problem, nowMs) {
   var p = problem || {}
   var name = String(p.name || p.accountId || "Konto")
