@@ -46,9 +46,16 @@ Offen: `wake`. Portiert: `warthemahl` (Pilot), `scribe`, `calendar`, `vpn`.
 Alle Prüfungen laufen lokal genauso wie in der CI (`.github/workflows/ci.yml`):
 
 ```sh
+npm ci                                            # Prettier, ESLint
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 PATH="$PWD/.venv/bin:$PATH" scripts/ci.sh all   # oder: format | lint | syntax | test | build | smoke
 ```
+
+- **Format und Lint:** JavaScript, JSON, YAML und Markdown formatiert Prettier
+  (`npm run format`), JavaScript prüft ESLint (`npm run lint`). Die `Model.js`
+  laufen in Qts JS-Engine (V4), nicht in node: `scripts/check-qml-js.py` parst
+  sie mit derselben Engine, denn manches, was node erlaubt, kennt V4 nicht
+  (etwa `catch {}` ohne Variable).
 
 - **Tests:** `node:test` je Plugin (`*/tests/*.test.js`) und übergreifend
   (`tests/`), Python-`unittest` für scribe und warthemahl -- darunter das echte
@@ -65,7 +72,8 @@ PATH="$PWD/.venv/bin:$PATH" scripts/ci.sh all   # oder: format | lint | syntax |
   herrscht, und `publish-release.yml` hängt Tarball und SHA256 ans GitHub-Release.
   Die Versionen in den einzelnen `plugin.json` bleiben davon unberührt.
 - **Abhängigkeiten:** Renovate (`renovate.json`, Preset `likt0r/renovate-config`)
-  hält Actions und die exakt gepinnten Werkzeuge in `requirements-dev.txt` aktuell.
+  hält Actions und die exakt gepinnten Werkzeuge in `package.json` und
+  `requirements-dev.txt` aktuell. Die Plugins selbst brauchen keine npm-Pakete.
 
 ## Themes
 
