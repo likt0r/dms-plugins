@@ -1,0 +1,6 @@
+# Lint tools for scripts/ci.sh, pinned exactly; Renovate keeps them current.
+# The plugins themselves need no Python packages.
+PySide6-Essentials==6.12.1
+ruff==0.17.8
+shellcheck-py==0.12.0.1
+yamllint==1.38.0
