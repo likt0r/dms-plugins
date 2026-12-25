@@ -52,12 +52,17 @@ test("the helper is executable and valid bash", () => {
   execFileSync("bash", ["-n", helper])
 })
 
-test("schalter knows the timer and reads this plugin's anchor", () => {
+// schalter findet die Instanz über die Widget-Registry von DMS 2.0.0
+// (BarWidgetService.resolveWidget, includeHidden = true, weil die eigene
+// Pille ausgeblendet ist) und braucht von ihr `leiste` und popoutAnkern().
+test("schalter knows the timer and finds this plugin through the widget registry", () => {
   const schalter = fs.readFileSync(path.join(root, "..", "schalter", "SchalterWidget.qml"), "utf8")
   const widget = fs.readFileSync(path.join(root, "ReminderWidget.qml"), "utf8")
   assert.match(schalter, /"timer"/)
-  assert.match(schalter, /getGlobalVar\("reminder",\s*\n?\s*"anker:"/)
-  assert.match(widget, /setGlobalVar\("reminder", "anker:"/)
+  assert.match(schalter, /BarWidgetService\.resolveWidget\(widgetId,[\s\S]*?\}, true\)/)
+  assert.match(schalter, /fremdeInstanz\("reminder"\)/)
+  assert.match(schalter, /\?\.leiste\b/)
+  assert.match(schalter, /\.popoutAnkern\(/)
   assert.match(widget, /function popoutAnkern\(/)
   assert.match(widget, /readonly property var leiste:/)
 })
