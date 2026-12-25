@@ -1,0 +1,3 @@
+# SC2155 (declare and assign separately): `local x=$(cmd)` is used on purpose
+# where the command's exit status is not checked anyway.
+disable=SC2155
