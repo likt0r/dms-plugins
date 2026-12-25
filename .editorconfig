@@ -1,0 +1,15 @@
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+charset = utf-8
+
+[*.{yml,yaml,json}]
+indent_style = space
+
+[**/fixtures/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+end_of_line = unset
