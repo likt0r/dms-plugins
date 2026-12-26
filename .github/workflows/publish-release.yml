@@ -31,13 +31,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.tag_name }}
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version-file: .python-version
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Check the tag against version.txt
@@ -49,7 +49,7 @@ jobs:
         run: scripts/ci.sh build "$TAG"
       - name: "@smoke against the built tarball"
         run: scripts/ci.sh smoke "dist/dms-plugins-${TAG#v}.tar.gz"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: dms-plugins-${{ inputs.tag_name }}
           path: dist/

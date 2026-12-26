@@ -35,7 +35,7 @@ jobs:
     outputs:
       merged: ${{ steps.gate.outputs.should_merge }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: .github/scripts
       - id: gate
@@ -81,7 +81,7 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v4.4.1
         with:
           target-branch: main
           config-file: release-please-config.json
