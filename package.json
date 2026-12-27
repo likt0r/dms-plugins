@@ -4,8 +4,8 @@
   "description": "Development tooling (Prettier, ESLint) for the DMS plugins; the plugins themselves need no npm packages.",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=24",
-    "npm": ">=11"
+    "node": "v26.15.1",
+    "npm": "12.2.3"
   },
   "scripts": {
     "format": "prettier --write .",
